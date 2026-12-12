@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 // Proteção opcional por IP do painel admin.
 // Por padrão (sem ADMIN_ALLOWED_IPS definido) a rota responde normalmente e a
 // proteção de acesso fica a cargo da autenticação por senha do admin.
-// Se ADMIN_ALLOWED_IPS estiver definido, apenas os IPs listados recebem resposta;
-// qualquer outro recebe 404 (a rota fica oculta).
+// Se ADMIN_ALLOWED_IPS estiver definido com IP(s) público(s)/real(is), apenas
+// esses IPs recebem resposta; qualquer outro recebe 404 (rota oculta).
 
 function clientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || '';
@@ -23,12 +23,18 @@ function adminAllowed(req: NextRequest): boolean {
   // Sem configuração explícita: não restringe por IP (admin protegido por senha).
   if (!raw) return true;
 
-  const allowed = raw.split(',').map((s) => s.trim()).filter(Boolean);
+  const allowed = raw.split(',').map((s) => normalize(s.trim())).filter(Boolean);
   if (allowed.length === 0) return true;
+
+  // O default antigo (apenas loopback) não faz sentido em deploy público e
+  // mascarava o /admin com 404. Tratar como "não configurado" para manter a
+  // proteção por senha sem travar o acesso por IP acidental.
+  const onlyLoopback = allowed.every((ip) => ip === '127.0.0.1');
+  if (onlyLoopback) return true;
 
   const ip = clientIp(req);
   if (!ip) return false;
-  return allowed.some((entry) => normalize(entry) === normalize(ip));
+  return allowed.includes(normalize(ip));
 }
 
 export function middleware(req: NextRequest) {
