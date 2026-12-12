@@ -2,14 +2,17 @@
 import { timingSafeEqual } from 'crypto';
 import { z } from 'zod';
 import { ADMIN_COOKIE, assertSessionSecret, sessionCookieOptions, signSession } from '@/lib/session';
+import { claimOrCheckOwner, clientIpFromHeaders, getAdminAccessState, isIpAllowed } from '@/lib/adminAccess';
 
 export const dynamic = 'force-dynamic';
 
-const schema = z.object({ password: z.string().min(1) });
+const schema = z.object({
+  password: z.string().min(1),
+  deviceId: z.string().max(128).optional(),
+});
 
 function readEnvSecret(name: string): string {
   const raw = (process.env[name] || '').trim();
-  // Remove aspas acidentais (ex.: valor colado como "senha" no painel do deploy).
   const unquoted =
     (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))
       ? raw.slice(1, -1)
@@ -50,9 +53,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 
-  // Aceita a senha exatamente como configurada; também tolera espaço extra colado no form.
-  if (!sameSecret(parsed.data.password, expected) && !sameSecret(parsed.data.password.trim(), expected)) {
+  // Senha exata (tolerando espaço extra colado no form). Comparação em tempo constante.
+  const passwordOk = sameSecret(parsed.data.password, expected) || sameSecret(parsed.data.password.trim(), expected);
+  if (!passwordOk) {
     return NextResponse.json({ ok: false, error: 'Senha do administrador incorreta.' }, { status: 401 });
+  }
+
+  const deviceId = (parsed.data.deviceId || '').trim();
+  const ip = clientIpFromHeaders(req.headers);
+
+  // Primeiro login bem-sucedido reivindica o admin (atômico). Depois disso, só
+  // dispositivos/IPs autorizados entram (a senha sozinha não basta).
+  const state = await getAdminAccessState();
+  if (!state.ownerDeviceId) {
+    if (!deviceId) {
+      return NextResponse.json({ ok: false, code: 'DEVICE_REQUIRED', error: 'Não foi possível identificar este dispositivo. Recarregue a página e tente novamente.' }, { status: 400 });
+    }
+    const claimed = await claimOrCheckOwner(deviceId);
+    if (!claimed.owner) {
+      // corrida: outro dispositivo reivindicou no meio tempo
+      return NextResponse.json({ ok: false, code: 'NOT_AUTHORIZED', error: 'Acesso não autorizado.' }, { status: 403 });
+    }
+  } else {
+    const access = await claimOrCheckOwner(deviceId); // apenas checa
+    const ipAllowed = isIpAllowed(access.state, ip);
+    if (!access.deviceAllowed && !ipAllowed) {
+      return NextResponse.json({ ok: false, code: 'NOT_AUTHORIZED', error: 'Acesso não autorizado.' }, { status: 403 });
+    }
   }
 
   const maxAge = 8 * 3600;
