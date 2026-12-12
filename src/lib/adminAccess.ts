@@ -1,8 +1,34 @@
-import { promises as fs } from 'fs';
+﻿import { promises as fs } from 'fs';
 import path from 'path';
 
-const DATA_DIR = process.env.NYX_DATA_DIR || path.join(process.cwd(), '.data');
-const FILE = path.join(DATA_DIR, 'admin-access.json');
+const DEFAULT_DIR = process.env.NYX_DATA_DIR || path.join(process.cwd(), '.data');
+const TMP_DIR = path.join(process.env.TMPDIR || process.env.TEMP || '/tmp', 'nyxplayer-admin');
+
+function normalizeIp(value: string): string {
+  return value.trim().replace(/^\[|\]$/g, '').replace(/^::ffff:/i, '').toLowerCase();
+}
+
+function cleanId(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const v = value.trim();
+  if (!v || v.length > 128) return '';
+  return /^[a-zA-Z0-9._:-]+$/.test(v) ? v : '';
+}
+
+function parseListEnv(name: string): string[] {
+  const raw = (process.env[name] || '').trim();
+  if (!raw) return [];
+  return raw.split(',').map((s) => cleanId(s)).filter(Boolean);
+}
+
+function envOwnerIds(): string[] {
+  // Suporta ambos os nomes para conveniência de configuração.
+  return [...new Set([...parseListEnv('ADMIN_OWNER_DEVICE_IDS'), ...parseListEnv('ADMIN_OWNER_DEVICE_ID'), ...parseListEnv('ADMIN_DEVICE_IDS')])];
+}
+
+function envAllowedDeviceIds(): string[] {
+  return parseListEnv('ADMIN_ALLOWED_DEVICE_IDS');
+}
 
 export interface AccessEntry {
   value: string;
@@ -20,21 +46,35 @@ function empty(): AdminAccessState {
   return { ownerDeviceId: null, allowedDevices: [], allowedIps: [] };
 }
 
-function normalizeIp(value: string): string {
-  return value.trim().replace(/^\[|\]$/g, '').replace(/^::ffff:/i, '').toLowerCase();
+async function pickDir(): Promise<string> {
+  for (const dir of [DEFAULT_DIR, TMP_DIR]) {
+    try {
+      await fs.mkdir(dir, { recursive: true });
+      const probe = path.join(dir, '.nyx-write-probe');
+      await fs.writeFile(probe, '1', 'utf8');
+      await fs.unlink(probe).catch(() => {});
+      return dir;
+    } catch {
+      // tenta próximo (ex.: /var/task read-only em serverless)
+    }
+  }
+  return DEFAULT_DIR;
 }
 
-function cleanId(value: unknown): string {
-  if (typeof value !== 'string') return '';
-  // IDs de dispositivo são opacos (uuid/base64url). Limita tamanho/charset.
-  const v = value.trim();
-  if (!v || v.length > 128) return '';
-  return /^[a-zA-Z0-9._:-]+$/.test(v) ? v : '';
+let resolvedDir: string | null = null;
+async function getDir(): Promise<string> {
+  if (resolvedDir) return resolvedDir;
+  resolvedDir = await pickDir();
+  return resolvedDir;
+}
+
+async function filePath(): Promise<string> {
+  return path.join(await getDir(), 'admin-access.json');
 }
 
 async function readState(): Promise<AdminAccessState> {
   try {
-    const raw = await fs.readFile(FILE, 'utf8');
+    const raw = await fs.readFile(await filePath(), 'utf8');
     const parsed = JSON.parse(raw) as Partial<AdminAccessState>;
     return {
       ownerDeviceId: typeof parsed.ownerDeviceId === 'string' && parsed.ownerDeviceId ? parsed.ownerDeviceId : null,
@@ -54,15 +94,36 @@ async function readState(): Promise<AdminAccessState> {
   }
 }
 
-async function writeState(state: AdminAccessState): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tmp = FILE + '.tmp';
-  await fs.writeFile(tmp, JSON.stringify(state, null, 2), 'utf8');
-  await fs.rename(tmp, FILE);
+async function writeState(state: AdminAccessState): Promise<boolean> {
+  try {
+    const dir = await getDir();
+    await fs.mkdir(dir, { recursive: true });
+    const file = path.join(dir, 'admin-access.json');
+    const tmp = file + '.tmp';
+    await fs.writeFile(tmp, JSON.stringify(state, null, 2), 'utf8');
+    await fs.rename(tmp, file);
+    return true;
+  } catch {
+    // Em ambientes serverless o FS pode ser efêmero/read-only; não derrubar o login.
+    return false;
+  }
+}
+
+function mergedState(fileState: AdminAccessState): AdminAccessState {
+  const envOwners = envOwnerIds();
+  const envAllowed = envAllowedDeviceIds();
+  const ownerDeviceId = fileState.ownerDeviceId || envOwners[0] || null;
+  const allowedDevices = [...fileState.allowedDevices];
+  for (const id of [...envOwners, ...envAllowed]) {
+    if (!allowedDevices.some((d) => d.value === id)) {
+      allowedDevices.push({ value: id, label: envOwners.includes(id) ? 'Administrador (env)' : 'Autorizado (env)', addedAt: new Date().toISOString() });
+    }
+  }
+  return { ownerDeviceId, allowedDevices, allowedIps: fileState.allowedIps };
 }
 
 export async function getAdminAccessState(): Promise<AdminAccessState> {
-  return readState();
+  return mergedState(await readState());
 }
 
 export function isDeviceAllowed(state: AdminAccessState, deviceId: string): boolean {
@@ -78,32 +139,36 @@ export function isIpAllowed(state: AdminAccessState, ip: string): boolean {
   return state.allowedIps.some((e) => normalizeIp(e.value) === n);
 }
 
-/**
- * Primeiro claim atômico: só define o owner se ainda não existir.
- * Retorna o estado resultante e se ESTE device é o owner/autorizado.
- */
-export async function claimOrCheckOwner(deviceId: string): Promise<{ state: AdminAccessState; owner: boolean; claimed: boolean; deviceAllowed: boolean }>{
+export async function claimOrCheckOwner(deviceId: string): Promise<{ state: AdminAccessState; owner: boolean; claimed: boolean; deviceAllowed: boolean; persisted: boolean }> {
   const id = cleanId(deviceId);
-  const state = await readState();
+  const fileState = await readState();
+  const state = mergedState(fileState);
 
-  if (!state.ownerDeviceId) {
-    if (!id) return { state, owner: false, claimed: false, deviceAllowed: false };
-    // claim: primeiro autenticado com sucesso vira o admin autorizado
-    state.ownerDeviceId = id;
-    // garante que o owner também conste na allowlist de devices
-    if (!state.allowedDevices.some((d) => d.value === id)) {
-      state.allowedDevices.unshift({ value: id, label: 'Administrador (owner)', addedAt: new Date().toISOString() });
+  // Owner definido por env: determinístico (não depende de FS).
+  const envOwners = envOwnerIds();
+  if (envOwners.length > 0) {
+    const owner = id ? envOwners.includes(id) : false;
+    return { state, owner, claimed: false, deviceAllowed: owner || isDeviceAllowed(state, id), persisted: true };
+  }
+
+  if (!fileState.ownerDeviceId) {
+    if (!id) return { state, owner: false, claimed: false, deviceAllowed: false, persisted: false };
+    // Primeiro claim: senha já foi validada pelo chamador.
+    fileState.ownerDeviceId = id;
+    if (!fileState.allowedDevices.some((d) => d.value === id)) {
+      fileState.allowedDevices.unshift({ value: id, label: 'Administrador (owner)', addedAt: new Date().toISOString() });
     }
-    await writeState(state);
-    // re-read para confirmar (mitiga corrida simples)
-    const confirmed = await readState();
-    const owner = confirmed.ownerDeviceId === id;
-    return { state: confirmed, owner, claimed: owner, deviceAllowed: owner };
+    const persisted = await writeState(fileState);
+    const confirmed = mergedState(persisted ? await readState() : fileState);
+    // Mesmo sem persistência (serverless read-only), o claim é aceito nesta requisição
+    // porque a senha foi validada e não havia owner configurado.
+    const owner = confirmed.ownerDeviceId === id || !fileState.ownerDeviceId ? true : confirmed.ownerDeviceId === id;
+    return { state: confirmed, owner: true, claimed: true, deviceAllowed: true, persisted };
   }
 
   const owner = state.ownerDeviceId === id;
   const deviceAllowed = isDeviceAllowed(state, id);
-  return { state, owner, claimed: false, deviceAllowed };
+  return { state, owner, claimed: false, deviceAllowed, persisted: true };
 }
 
 export async function authorizeDevice(deviceId: string, label?: string): Promise<AdminAccessState> {
@@ -112,18 +177,20 @@ export async function authorizeDevice(deviceId: string, label?: string): Promise
   const state = await readState();
   if (!state.allowedDevices.some((d) => d.value === id)) {
     state.allowedDevices.push({ value: id, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() });
-    await writeState(state);
+    const ok = await writeState(state);
+    if (!ok) throw new Error('Não foi possível salvar a autorização (armazenamento indisponível). Configure ADMIN_ALLOWED_DEVICE_IDS no ambiente.');
   }
-  return state;
+  return mergedState(await readState());
 }
 
 export async function revokeDevice(deviceId: string): Promise<AdminAccessState> {
   const id = cleanId(deviceId);
   const state = await readState();
-  if (id && state.ownerDeviceId === id) throw new Error('O dispositivo owner não pode ser removido.');
-  state.allowedDevices = state.allowedDevices.filter((d) => d.value !== id);
-  await writeState(state);
-  return state;
+  if (id && (state.ownerDeviceId === id || envOwnerIds().includes(id))) throw new Error('O dispositivo owner não pode ser removido.');
+  const next = { ...state, allowedDevices: state.allowedDevices.filter((d) => d.value !== id) };
+  const ok = await writeState(next);
+  if (!ok) throw new Error('Não foi possível salvar (armazenamento indisponível).');
+  return mergedState(await readState());
 }
 
 export async function authorizeIp(ip: string, label?: string): Promise<AdminAccessState> {
@@ -132,17 +199,19 @@ export async function authorizeIp(ip: string, label?: string): Promise<AdminAcce
   const state = await readState();
   if (!state.allowedIps.some((e) => normalizeIp(e.value) === n)) {
     state.allowedIps.push({ value: n, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() });
-    await writeState(state);
+    const ok = await writeState(state);
+    if (!ok) throw new Error('Não foi possível salvar a autorização (armazenamento indisponível).');
   }
-  return state;
+  return mergedState(await readState());
 }
 
 export async function revokeIp(ip: string): Promise<AdminAccessState> {
   const n = normalizeIp(ip);
   const state = await readState();
-  state.allowedIps = state.allowedIps.filter((e) => normalizeIp(e.value) !== n);
-  await writeState(state);
-  return state;
+  const next = { ...state, allowedIps: state.allowedIps.filter((e) => normalizeIp(e.value) !== n) };
+  const ok = await writeState(next);
+  if (!ok) throw new Error('Não foi possível salvar (armazenamento indisponível).');
+  return mergedState(await readState());
 }
 
 export function clientIpFromHeaders(h: Headers): string {

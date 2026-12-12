@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 
-  // Senha exata (tolerando espaço extra colado no form). Comparação em tempo constante.
+  // Senha exata (tolerando espaço extra acidental de copy/paste nas pontas).
   const passwordOk = sameSecret(parsed.data.password, expected) || sameSecret(parsed.data.password.trim(), expected);
   if (!passwordOk) {
     return NextResponse.json({ ok: false, error: 'Senha do administrador incorreta.' }, { status: 401 });
@@ -62,8 +62,9 @@ export async function POST(req: NextRequest) {
   const deviceId = (parsed.data.deviceId || '').trim();
   const ip = clientIpFromHeaders(req.headers);
 
-  // Primeiro login bem-sucedido reivindica o admin (atômico). Depois disso, só
+  // Primeiro login bem-sucedido reivindica o admin. Depois disso, só
   // dispositivos/IPs autorizados entram (a senha sozinha não basta).
+  // Em serverless sem FS persistente, configure ADMIN_OWNER_DEVICE_ID no ambiente.
   const state = await getAdminAccessState();
   if (!state.ownerDeviceId) {
     if (!deviceId) {
@@ -71,11 +72,13 @@ export async function POST(req: NextRequest) {
     }
     const claimed = await claimOrCheckOwner(deviceId);
     if (!claimed.owner) {
-      // corrida: outro dispositivo reivindicou no meio tempo
       return NextResponse.json({ ok: false, code: 'NOT_AUTHORIZED', error: 'Acesso não autorizado.' }, { status: 403 });
     }
+    if (!claimed.persisted) {
+      console.warn('[admin] Owner claim não foi persistido (FS indisponível). Configure ADMIN_OWNER_DEVICE_ID no ambiente para fixar o acesso.');
+    }
   } else {
-    const access = await claimOrCheckOwner(deviceId); // apenas checa
+    const access = await claimOrCheckOwner(deviceId); // apenas checa (considera env + arquivo)
     const ipAllowed = isIpAllowed(access.state, ip);
     if (!access.deviceAllowed && !ipAllowed) {
       return NextResponse.json({ ok: false, code: 'NOT_AUTHORIZED', error: 'Acesso não autorizado.' }, { status: 403 });
