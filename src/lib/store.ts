@@ -1,155 +1,173 @@
-﻿import { promises as fs } from 'fs';
+﻿import { MongoClient, type Collection } from 'mongodb';
+import { promises as fs } from 'fs';
 import path from 'path';
 
 type JsonValue = unknown;
 
-function dataDir(): string {
-  return (process.env.NYX_DATA_DIR || '').trim() || 'D:\\StorageNyxPlayer';
-}
+type StoreDoc = {
+  name: string;
+  value: JsonValue;
+  updatedAt: Date;
+};
 
+const STORE_COLLECTION = 'store';
+const DEFAULT_DB = 'nyxplayer';
+
+// Legacy local locations (read-only migration source; never written to).
 const LEGACY_DIRS = [
+  (process.env.NYX_DATA_DIR || '').trim() || 'D:\\StorageNyxPlayer',
   path.join(process.cwd(), '.data'),
-  path.join(process.env.TMPDIR || process.env.TEMP || '/tmp', 'nyxplayer-data'),
 ];
 
-const queues = new Map<string, Promise<void>>();
-const dirReadySet = new Set<string>();
-const dirEnsuredMap = new Map<string, Promise<string>>();
+const g = globalThis as unknown as {
+  __nyxMongoClient?: MongoClient;
+  __nyxMongoPromise?: Promise<MongoClient>;
+};
 
-function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const prev = queues.get(key) || Promise.resolve();
-  let release!: () => void;
-  const gate = new Promise<void>((r) => { release = r; });
-  const next = prev.catch(() => {}).then(() => gate);
-  queues.set(key, next);
-  return prev.catch(() => {}).then(fn).finally(() => { release(); if (queues.get(key) === next) queues.delete(key); });
+function mongoUri(): string {
+  return (process.env.MONGODB_URI || '').trim();
 }
 
-async function ensureDir(dir: string): Promise<string> {
-  if (dirReadySet.has(dir)) return dir;
-  const existing = dirEnsuredMap.get(dir);
-  if (existing) return existing;
-  const p = (async () => {
+function mongoDbName(): string {
+  const explicit = (process.env.MONGODB_DB || '').trim();
+  if (explicit) return explicit;
+  // Try to extract db name from URI path (mongodb+srv://.../dbname?...)
+  const uri = mongoUri();
+  try {
+    const m = uri.match(/^[a-z]+:\/\/[^/]+\/([^?]*)/i);
+    const db = m?.[1]?.trim();
+    if (db) return db;
+  } catch { /* ignore */ }
+  return DEFAULT_DB;
+}
+
+function redactErr(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  // Never leak credentials.
+  const uri = mongoUri();
+  if (uri && msg.includes(uri)) return msg.split(uri).join('[MONGODB_URI]');
+  return msg.replace(/mongodb(\+srv)?:\/\/[^\s]+/gi, 'mongodb://[redacted]');
+}
+
+async function getCollection(): Promise<Collection<StoreDoc>> {
+  const uri = mongoUri();
+  if (!uri) {
+    throw new Error('[store] MONGODB_URI não configurada. Defina a variável de ambiente MONGODB_URI (string de conexão do MongoDB) para persistir os dados.');
+  }
+  if (!g.__nyxMongoPromise) {
+    const client = new MongoClient(uri, {
+      maxPoolSize: 5,
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+    });
+    g.__nyxMongoClient = client;
+    g.__nyxMongoPromise = client.connect().catch((err) => {
+      // Allow retry on next call.
+      g.__nyxMongoPromise = undefined;
+      try { client.close().catch(() => {}); } catch { /* ignore */ }
+      throw err;
+    });
+  }
+  const client = await g.__nyxMongoPromise;
+  return client.db(mongoDbName()).collection<StoreDoc>(STORE_COLLECTION);
+}
+
+async function readLegacyFile<T>(name: string): Promise<T | null> {
+  for (const dir of LEGACY_DIRS) {
+    const file = path.join(dir, `${name}.json`);
     try {
-      await fs.mkdir(dir, { recursive: true });
-      // valida acesso de escrita real (não finge persistência)
-      const probe = path.join(dir, '.nyx-write-probe');
-      await fs.writeFile(probe, 'ok', 'utf8');
-      await fs.unlink(probe).catch(() => {});
-      dirReadySet.add(dir);
-      return dir;
-    } catch (err) {
-      dirEnsuredMap.delete(dir);
-      const msg = err instanceof Error ? err.message : String(err);
-      throw new Error(`[store] Não foi possível acessar o diretório de dados "${dir}": ${msg}. Configure NYX_DATA_DIR para um caminho gravável.`);
-    }
-  })();
-  dirEnsuredMap.set(dir, p);
-  return p;
-}
-
-function fileFor(dir: string, name: string): string {
-  const safe = name.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 120) || 'data';
-  return path.join(dir, `${safe}.json`);
-}
-
-async function readJsonFile(file: string): Promise<JsonValue | null | 'MISSING' | 'CORRUPT'> {
-  try {
-    const raw = await fs.readFile(file, 'utf8');
-    if (!raw.trim()) return null;
-    try { return JSON.parse(raw) as JsonValue; } catch { return 'CORRUPT'; }
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    if (code === 'ENOENT') return 'MISSING';
-    throw err;
-  }
-}
-
-async function atomicWrite(file: string, value: JsonValue): Promise<void> {
-  const dir = path.dirname(file);
-  await ensureDir(dir);
-  const tmp = file + `.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  const data = JSON.stringify(value, null, 2);
-  try {
-    await fs.writeFile(tmp, data, 'utf8');
-    await fs.rename(tmp, file); // atômico no mesmo volume
-  } catch (err) {
-    await fs.unlink(tmp).catch(() => {});
-    throw err;
-  }
-}
-
-async function migrateLegacy(name: string, target: string): Promise<JsonValue | null> {
-  // Tenta legados (.data do projeto, depois /tmp) — só migra se o destino ainda não existe.
-  for (const legacyDir of LEGACY_DIRS) {
-    const legacyFile = fileFor(legacyDir, name);
-    if (path.resolve(legacyFile) === path.resolve(target)) continue;
-    const data = await readJsonFile(legacyFile);
-    if (data === 'MISSING' || data === 'CORRUPT' || data == null) continue;
-    // grava no destino (não remove a origem até que o destino esteja confirmado)
-    await atomicWrite(target, data);
-    const verify = await readJsonFile(target);
-    if (verify !== 'MISSING' && verify !== 'CORRUPT' && verify != null) {
-      console.warn(`[store] migrado "${name}" de ${legacyFile} -> ${target} (origem preservada)`);
-      return verify;
+      const raw = await fs.readFile(file, 'utf8');
+      if (!raw.trim()) continue;
+      return JSON.parse(raw) as T;
+    } catch {
+      // try backup
+      try {
+        const raw = await fs.readFile(file + '.bak', 'utf8');
+        if (!raw.trim()) continue;
+        return JSON.parse(raw) as T;
+      } catch { /* next */ }
     }
   }
   return null;
 }
 
-export async function storeRead<T>(name: string): Promise<T | null>;
 export async function storeRead<T>(name: string, fallback: T): Promise<T>;
+export async function storeRead<T>(name: string): Promise<T | null>;
 export async function storeRead<T>(name: string, fallback?: T): Promise<T | null> {
-  const dir = dataDir();
-  const file = fileFor(dir, name);
-  return withLock(file, async () => {
-    await ensureDir(dir);
-    const data = await readJsonFile(file);
-    if (data === 'CORRUPT') {
-      // não sobrescreve dado corrompido: tenta backup; se não houver, erro explícito
-      const bak = await readJsonFile(file + '.bak');
-      if (bak !== 'MISSING' && bak !== 'CORRUPT' && bak != null) {
-        console.error(`[store] "${name}" corrompido, usando backup (.bak)`);
-        return bak as T;
-      }
-      throw new Error(`[store] Arquivo de dados corrompido: ${file}. O arquivo não foi alterado; restaure a partir de backup.`);
-    }
-    if (data === 'MISSING') {
+  try {
+    const col = await getCollection();
+    const doc = await col.findOne({ name }, { projection: { value: 1, _id: 0 } });
+    if (doc && Object.prototype.hasOwnProperty.call(doc, 'value')) return (doc as StoreDoc).value as T;
+
+    // Migração única (best-effort): importa legado local apenas quando o Mongo está acessível e o doc não existe.
+    const legacy = await readLegacyFile<T>(name);
+    if (legacy !== null) {
       try {
-        const migrated = await migrateLegacy(name, file);
-        if (migrated != null) return migrated as T;
-      } catch (err) {
-        console.error(`[store] falha ao migrar legado "${name}":`, err);
-        // segue para fallback: não finge nem apaga nada
+        await col.updateOne(
+          { name },
+          { $setOnInsert: { name, value: legacy as JsonValue, updatedAt: new Date() } },
+          { upsert: true },
+        );
+        const after = await col.findOne({ name }, { projection: { value: 1, _id: 0 } });
+        if (after && Object.prototype.hasOwnProperty.call(after, 'value')) {
+          console.info(`[store] migrado "${name}" do armazenamento local legado para o MongoDB (origem preservada)`);
+          return (after as StoreDoc).value as T;
+        }
+      } catch (migErr) {
+        console.error(`[store] falha ao migrar "${name}" para o MongoDB: ${redactErr(migErr)}`);
+        // Não alterna silenciosamente: mantém ausência (chamador trata).
       }
-      return (fallback ?? null) as T | null;
     }
-    return (data == null ? (fallback ?? null) : data) as T | null;
-  });
+    return fallback ?? null;
+  } catch (err) {
+    console.error(`[store] falha ao ler "${name}" do MongoDB: ${redactErr(err)}`);
+    if (fallback !== undefined) return fallback;
+    return null;
+  }
 }
 
-export async function storeWrite(name: string, value: JsonValue): Promise<boolean> {
-  const dir = dataDir();
-  const file = fileFor(dir, name);
+export async function storeWrite(name: string, value: unknown): Promise<boolean> {
+  const uri = mongoUri();
+  if (!uri) {
+    console.error('[store] escrita bloqueada: MONGODB_URI não configurada.');
+    return false;
+  }
   try {
-    await withLock(file, async () => {
-      await ensureDir(dir);
-      // mantém um backup do último estado válido (best-effort, não destrutivo)
-      try {
-        const prev = await fs.readFile(file, 'utf8');
-        if (prev && prev.trim()) await fs.writeFile(file + '.bak', prev, 'utf8');
-      } catch { /* sem estado anterior */ }
-      await atomicWrite(file, value);
-    });
+    const col = await getCollection();
+    await col.updateOne(
+      { name },
+      { $set: { name, value: value as JsonValue, updatedAt: new Date() } },
+      { upsert: true },
+    );
     return true;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error(`[store] falha ao gravar "${name}" em ${file}: ${msg}`);
+    console.error(`[store] falha ao gravar "${name}" no MongoDB: ${redactErr(err)}`);
     return false;
   }
 }
 
 export function storeInfo() {
-  const dir = dataDir();
-  return { mode: 'file' as const, dir, kvConfigured: false, ephemeral: false, persistent: true, reason: null as string | null };
+  const uri = mongoUri();
+  const configured = Boolean(uri);
+  const db = configured ? mongoDbName() : null;
+  return {
+    mode: 'mongodb' as const,
+    dir: db ? `mongodb:${db}/${STORE_COLLECTION}` : null,
+    kvConfigured: false,
+    ephemeral: false,
+    persistent: configured,
+    configured,
+    reason: configured ? null : 'MONGODB_URI não configurada.',
+  };
 }
+
+// Test-only helper: resets the cached client so a new URI/env is picked up.
+export async function _resetMongoForTests(): Promise<void> {
+  const p = g.__nyxMongoPromise;
+  g.__nyxMongoPromise = undefined;
+  const c = g.__nyxMongoClient;
+  g.__nyxMongoClient = undefined;
+  try { await p?.then((cl) => cl.close()).catch(() => {}); } catch { /* ignore */ }
+  try { await c?.close().catch(() => {}); } catch { /* ignore */ }
+}
+

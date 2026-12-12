@@ -8,5 +8,6 @@ const nextConfig = {
     ],
   },
   experimental: { optimizePackageImports: ['lucide-react'] },
+  serverExternalPackages: ['mongodb'],
 };
 export default nextConfig;
