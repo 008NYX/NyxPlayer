@@ -7,7 +7,7 @@ import { MediaKind, TmdbDetails } from "@/types";
 
 type Meta = { title?: string; poster?: string; backdrop?: string; overview?: string };
 
-export function DetailPageLoader({ kind, id }: { kind: MediaKind; id: string }) {
+export function DetailPageLoader({ kind, id, authenticated = false }: { kind: MediaKind; id: string; authenticated?: boolean }) {
   const sp = useSearchParams();
   const urlTitle = sp.get("title") || undefined;
   const urlPoster = sp.get("poster") || undefined;
@@ -61,5 +61,5 @@ export function DetailPageLoader({ kind, id }: { kind: MediaKind; id: string }) 
     backdrop_path: meta?.backdrop || undefined,
   };
 
-  return <DetailView kind={kind} id={id} initial={details || fallback} />;
+  return <DetailView kind={kind} id={id} initial={details || fallback} authenticated={authenticated} />;
 }

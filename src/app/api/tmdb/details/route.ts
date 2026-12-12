@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getDetails, getTrending } from "@/services/tmdb";
-import { getCalendar } from "@/services/superflix";
+import { getCalendar } from "@/services/content";
 import { CalendarItem, MediaKind, TmdbDetails } from "@/types";
 
 export const dynamic = "force-dynamic";

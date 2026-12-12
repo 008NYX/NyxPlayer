@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { search } from "@/services/superflix";
+import { search } from "@/services/content";
 import { searchMulti } from "@/services/tmdb";
 
 export const dynamic = "force-dynamic";

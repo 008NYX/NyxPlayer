@@ -9,11 +9,11 @@ import { useHistory } from "@/hooks/useHistory";
 import { imgUrl, yearOf, formatRuntime, cn } from "@/lib/utils";
 import type { MediaKind, TmdbDetail, TmdbSeasonDetail } from "@/types";
 
-interface Props { kind: MediaKind; id: string; initial: TmdbDetail | null; }
+interface Props { kind: MediaKind; id: string; initial: TmdbDetail | null; authenticated: boolean; }
 function kindLabel(kind: MediaKind) { return { filme: "Filme", serie: "Série", anime: "Anime", dorama: "Dorama" }[kind]; }
 function playerType(kind: MediaKind) { return kind === "filme" ? "filme" : "serie" as const; }
 
-export function DetailView({ kind, id, initial }: Props) {
+export function DetailView({ kind, id, initial, authenticated }: Props) {
   const router = useRouter();
   const sp = useSearchParams();
   const urlSeason = Number(sp.get("s") || "1");
@@ -64,6 +64,7 @@ export function DetailView({ kind, id, initial }: Props) {
   const inList = has(id, kind);
 
   function play(s = seasonNum, e = episodeNum) {
+    if (!authenticated) { router.push('/login'); return; }
     setSeasonNum(s); setEpisodeNum(e); setShowPlayer(true);
     const qs = new URLSearchParams();
     if (isSeries) { qs.set("s", String(s)); qs.set("e", String(e)); }
@@ -102,7 +103,7 @@ export function DetailView({ kind, id, initial }: Props) {
               {genres.length > 0 && <div className="flex flex-wrap gap-2 mt-4">{genres.map(g => <span key={g} className="chip !cursor-default">{g}</span>)}</div>}
               <p className="mt-5 text-sm md:text-base text-[#d7dbe3] leading-relaxed max-w-xl">{overview}</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button onClick={() => play()} className="btn-primary"><Play size={18} className="fill-white" /> {isSeries ? "Assistir agora" : "Assistir"}</button>
+                <button onClick={() => play()} className="btn-primary"><Play size={18} className="fill-white" /> {authenticated ? (isSeries ? "Assistir agora" : "Assistir") : "Entrar para assistir"}</button>
                 <button onClick={() => toggle({ id, kind, title, poster: data?.poster_path || undefined, backdrop: data?.backdrop_path || undefined })} className="btn-ghost">
                   {inList ? <><Check size={18} className="text-emerald-400" /> Na minha lista</> : <><Plus size={18} /> Minha lista</>}
                 </button>
@@ -121,7 +122,16 @@ export function DetailView({ kind, id, initial }: Props) {
             <p className="text-sm text-text-muted mt-1">{isSeries ? "Selecione uma temporada e episódio abaixo." : "O player carrega a fonte oficial da SuperFlixAPI."}</p>
           </div>
         </div>
-        {showPlayer ? (
+        {!authenticated ? (
+          <div className="rounded-xl border border-line bg-bg-card/60 p-10 md:p-14 text-center">
+            <div className="w-16 h-16 mx-auto rounded-full bg-brand/15 border border-brand/30 grid place-items-center mb-4">
+              <Play size={26} className="text-brand-light fill-brand-light ml-1" />
+            </div>
+            <h3 className="text-white font-semibold text-lg">Entre para assistir</h3>
+            <p className="text-text-muted text-sm mt-2 max-w-md mx-auto">O player é liberado apenas para contas ativas. Faça login para continuar.</p>
+            <Link href="/login" className="btn-primary mt-6 mx-auto"><Play size={18} className="fill-white" /> Fazer login</Link>
+          </div>
+        ) : showPlayer ? (
           <MediaPlayer type={playerType(kind)} id={id} season={isSeries ? seasonNum : undefined} episode={isSeries ? episodeNum : undefined} title={title} />
         ) : (
           <div className="rounded-xl border border-line bg-bg-card/60 p-10 md:p-16 text-center">

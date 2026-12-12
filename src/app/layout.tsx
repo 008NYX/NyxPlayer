@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "@/components/layout/Providers";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { HideOn } from "@/components/layout/HideOn";
 import { site } from "@/config/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -26,14 +27,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{__html:`(function(){try{var t=localStorage.getItem('nyx-theme');if(t==='light'){document.documentElement.classList.add('light');document.documentElement.classList.remove('dark');}}catch(e){}})();`}} />
+        <script dangerouslySetInnerHTML={{__html:`(function(){try{var t=localStorage.getItem('nyx-theme');if(t==='light'){document.documentElement.classList.add('light');document.documentElement.classList.remove('dark');}if(localStorage.getItem('nyx-lite')==='1'){document.documentElement.classList.add('lite');}}catch(e){}})();`}} />
       </head>
       <body className={`${inter.variable} antialiased`}>
         <Providers>
           <div className="min-h-screen flex flex-col">
-            <Header />
+            <HideOn paths={["/", "/login"]}>
+              <Header />
+            </HideOn>
             <main className="flex-1">{children}</main>
-            <Footer />
+            <HideOn paths={["/", "/login"]}>
+              <Footer />
+            </HideOn>
           </div>
         </Providers>
       </body>

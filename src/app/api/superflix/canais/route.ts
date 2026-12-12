@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getChannels, getChannelCategories } from "@/services/superflix";
+import { getChannels, getChannelCategories } from "@/services/content";
+import { canWatchNow } from "@/lib/authServer";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ ok: true, data });
     }
     const data = await getChannels({ q, genre });
-    return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate=600" } });
+    // Sem conta válida, o link do player não sai do servidor.
+    const authed = await canWatchNow();
+    const safe = authed ? data : data.map((channel) => ({ ...channel, embed_url: undefined }));
+    return NextResponse.json(
+      { ok: true, data: safe },
+      { headers: { "Cache-Control": authed ? "s-maxage=300, stale-while-revalidate=600" : "private, no-store" } }
+    );
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "Erro ao buscar canais";
     return NextResponse.json({ ok: false, error: msg }, { status: 502 });

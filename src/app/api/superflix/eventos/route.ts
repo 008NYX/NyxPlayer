@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getEvents, getEventCategories } from "@/services/superflix";
+import { getEvents, getEventCategories } from "@/services/content";
+import { canWatchNow } from "@/lib/authServer";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ ok: true, data });
     }
     const data = await getEvents({ q });
-    return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "s-maxage=120, stale-while-revalidate=300" } });
+    // Sem conta válida, os links de reprodução não saem do servidor.
+    const authed = await canWatchNow();
+    const safe = authed ? data : data.map((event) => ({ ...event, play_event_url: undefined, page_url: undefined }));
+    return NextResponse.json(
+      { ok: true, data: safe },
+      { headers: { "Cache-Control": authed ? "s-maxage=120, stale-while-revalidate=300" : "private, no-store" } }
+    );
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "Erro ao buscar eventos";
     return NextResponse.json({ ok: false, error: msg }, { status: 502 });

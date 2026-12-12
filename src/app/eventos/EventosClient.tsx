@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Radio, Search, ExternalLink, Play, Trophy, Clock, X } from "lucide-react";
 import { SportEvent } from "@/types";
 import { cn } from "@/lib/utils";
@@ -170,7 +171,9 @@ export function EventosClient() {
                   {ev.page_url && (
                     <a href={ev.page_url} target="_blank" rel="noreferrer" className="btn-ghost text-xs py-2 px-3"><ExternalLink size={14} /> Página do evento</a>
                   )}
-                  {!ev.play_event_url && !ev.page_url && <span className="text-xs text-text-muted">Links indisponíveis</span>}
+                  {!ev.play_event_url && !ev.page_url && (
+                    <Link href="/login" className="btn-ghost text-xs py-2 px-3"><Play size={14} /> Entrar para assistir</Link>
+                  )}
                 </div>
               </div>
             </div>

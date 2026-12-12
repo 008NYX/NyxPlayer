@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { Tv, Search, X, Signal } from "lucide-react";
 import { Channel, ChannelCategory } from "@/types";
 import { cn } from "@/lib/utils";
@@ -71,9 +72,16 @@ function CanaisInner() {
               {selected?.embed_url ? (
                 <iframe key={selected.id} src={selected.embed_url} className="w-full h-full" allow="autoplay *; encrypted-media *; picture-in-picture *; fullscreen *" allowFullScreen title={selected.name} />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-text-muted gap-3">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-text-muted gap-3 p-6 text-center">
                   <Tv size={44} className="opacity-40" />
-                  <p>Selecione um canal para assistir</p>
+                  {selected ? (
+                    <>
+                      <p>Entre na sua conta para assistir este canal</p>
+                      <Link href="/login" className="btn-primary mt-1">Fazer login</Link>
+                    </>
+                  ) : (
+                    <p>Selecione um canal para assistir</p>
+                  )}
                 </div>
               )}
             </div>

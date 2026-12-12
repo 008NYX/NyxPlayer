@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCalendar } from "@/services/superflix";
+import { getCalendar } from "@/services/content";
 
 export const dynamic = "force-dynamic";
 

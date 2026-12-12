@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Settings, Trash2, Moon, Sun, MonitorPlay, Palette, History, X, ShieldAlert } from "lucide-react";
+import { Settings, Trash2, Moon, Sun, MonitorPlay, Palette, History, X, ShieldAlert, LogOut, UserCircle2, Zap, Gift } from "lucide-react";
+import { whatsappLink } from "@/config/site";
+import { isLite, toggleLite } from "@/lib/lite";
+import { useRouter } from "next/navigation";
 import { useHistory } from "@/hooks/useHistory";
 import { usePlayerSettings } from "@/hooks/usePlayerSettings";
 import { imgUrl } from "@/lib/utils";
@@ -12,6 +15,30 @@ export default function ConfigPage() {
   const { settings, patchPlayer, patch, reset } = usePlayerSettings();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [mounted, setMounted] = useState(false);
+  const router = useRouter();
+  const [me, setMe] = useState<{
+    username: string;
+    expiresAt: string;
+    trial?: boolean;
+    trialExpired?: boolean;
+    endsAt?: string | null;
+  } | null>(null);
+  const [lite, setLiteState] = useState(false);
+
+  useEffect(() => { setLiteState(isLite()); }, []);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => { if (j.ok) setMe(j.data); })
+      .catch(() => {});
+  }, []);
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login");
+    router.refresh();
+  }
 
   useEffect(() => { setMounted(true); const t = localStorage.getItem("nyx-theme"); setTheme(t === "light" ? "light" : "dark"); }, []);
   useEffect(() => {
@@ -30,6 +57,62 @@ export default function ConfigPage() {
       <p className="text-text-muted mb-8">Personalize a aparência e o comportamento do player. Tudo é salvo neste dispositivo.</p>
 
       <div className="space-y-6">
+        <section className="bg-surface-1/50 border border-white/5 rounded-2xl p-6">
+          <h2 className="font-semibold text-lg flex items-center gap-2 mb-4"><UserCircle2 size={18} className="text-brand-light" />Sua conta</h2>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium flex items-center gap-2">
+                {me ? me.username : "—"}
+                {me?.trial && (
+                  <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-400/10 text-amber-300 border border-amber-300/25">Teste grátis</span>
+                )}
+              </p>
+              <p className="text-xs text-text-muted mt-1">
+                {me?.trial && me.endsAt && !me.trialExpired
+                  ? `Teste válido até ${new Date(me.endsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
+                  : me?.expiresAt
+                    ? `Acesso válido até ${me.expiresAt.split("-").reverse().join("/")}.`
+                    : "Sessão ativa neste navegador."}
+              </p>
+            </div>
+            <button onClick={logout} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-text-muted hover:text-white hover:bg-white/5 border border-white/10">
+              <LogOut size={15} /> Sair da conta
+            </button>
+          </div>
+        </section>
+
+        {me?.trial && me.trialExpired && (
+          <section className="bg-amber-400/[0.06] border border-amber-300/25 rounded-2xl p-6">
+            <h2 className="font-semibold text-lg flex items-center gap-2 mb-2"><Gift size={18} className="text-amber-300" />Seu teste grátis terminou</h2>
+            <p className="text-sm text-text-muted">
+              Você continua com acesso ao site para explorar o catálogo. Para assistir, escolha um plano.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href="/#planos" className="btn-primary text-sm">Ver planos</a>
+              <a
+                href={whatsappLink("Olá! Meu teste grátis terminou e quero continuar assistindo.")}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="btn-ghost text-sm"
+              >
+                Falar no WhatsApp
+              </a>
+            </div>
+          </section>
+        )}
+
+        <section className="bg-surface-1/50 border border-white/5 rounded-2xl p-6">
+          <h2 className="font-semibold text-lg flex items-center gap-2 mb-4"><Zap size={18} className="text-brand-light" />Modo leve</h2>
+          <p className="text-sm text-text-muted mb-4">Para TV box e aparelhos fracos. Desliga animações, desfoques e sombras, e baixa a qualidade das imagens.</p>
+          <label className="flex items-center justify-between gap-4 py-2">
+            <div>
+              <p className="text-sm font-medium">Usar modo leve</p>
+              <p className="text-xs text-text-muted">A página recarrega ao mudar. A escolha fica salva neste aparelho.</p>
+            </div>
+            <input type="checkbox" checked={lite} onChange={() => toggleLite()} className="w-5 h-5 accent-[#e50914]" />
+          </label>
+        </section>
+
         <section className="bg-surface-1/50 border border-white/5 rounded-2xl p-6">
           <h2 className="font-semibold text-lg flex items-center gap-2 mb-4"><Moon size={18} className="text-brand-light" />Aparência</h2>
           <p className="text-sm text-text-muted mb-4">Escolha o tema da interface.</p>

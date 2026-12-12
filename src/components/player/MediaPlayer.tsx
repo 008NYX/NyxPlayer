@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Maximize, RefreshCw } from "lucide-react";
-import { buildPlayerUrl } from "@/services/superflix";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, Maximize, RefreshCw, ExternalLink, Lock, Sparkles, MessageCircle } from "lucide-react";
+import Link from "next/link";
 import { PlayerOptions } from "@/types";
 import { cn } from "@/lib/utils";
+import { whatsappLink } from "@/config/site";
 
 interface Props {
   type: 'filme' | 'serie' | 'canal' | 'evento';
@@ -17,75 +18,150 @@ interface Props {
   onLoad?: () => void;
 }
 
-export function MediaPlayer({ type, id, season, episode, playerUrl, title, options, className, onLoad }: Props) {
+// Opcional: bloqueia pop-ups do player com sandbox. A doc da API avisa que, com sandbox,
+// o conteúdo pode não abrir. Por isso o padrão é desligado.
+const BLOCK_POPUPS = process.env.NEXT_PUBLIC_BLOCK_PLAYER_POPUPS === 'true';
+
+export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, title, options, className, onLoad }: Props) {
+  const [src, setSrc] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [key, setKey] = useState(0);
+  const [needsAuth, setNeedsAuth] = useState(false);
+  const [trialEnded, setTrialEnded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const frameRef = useRef<HTMLIFrameElement>(null);
 
-  const src = useMemo(() => {
-    if (playerUrl) return playerUrl;
-    if (!id) return '';
-    if (type === 'canal') return `https://superflixapi.boats/canal/${encodeURIComponent(id)}`;
-    if (type === 'evento') return playerUrl || '';
-    return buildPlayerUrl(type, id, season, episode, options);
-  }, [type, id, season, episode, playerUrl, options]);
+  // A URL do player vem do servidor e só com conta válida.
+  useEffect(() => {
+    let alive = true;
 
-  useEffect(() => { setLoading(true); setError(false); }, [src, key]);
+    if (type === 'canal' || type === 'evento') {
+      setSrc(playerUrl || "");
+      setLoading(false);
+      return () => { alive = false; };
+    }
 
-  const reload = () => { setError(false); setLoading(true); setKey(k => k + 1); };
-  const fullscreen = () => {
+    if (!id) {
+      setLoading(false);
+      return () => { alive = false; };
+    }
+
+    setLoading(true);
+    setError(false);
+    setNeedsAuth(false);
+    setTrialEnded(false);
+    setSrc("");
+
+    fetch("/api/player", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: type, id, season, episode, options }),
+      cache: "no-store",
+    })
+      .then(async (res) => ({ status: res.status, json: await res.json().catch(() => null) }))
+      .then(({ status, json }) => {
+        if (!alive) return;
+        if (status === 401) { setNeedsAuth(true); setLoading(false); return; }
+        if (status === 402 || json?.code === 'trial_expired') { setTrialEnded(true); setLoading(false); return; }
+        if (!json?.ok || !json?.data?.url) { setError(true); setLoading(false); return; }
+        setSrc(json.data.url as string);
+      })
+      .catch(() => {
+        if (alive) { setError(true); setLoading(false); }
+      });
+
+    return () => { alive = false; };
+  }, [type, id, season, episode, playerUrl, options, attempt]);
+
+  function reload() { setAttempt((n) => n + 1); }
+
+  function fullscreen() {
     const el = frameRef.current;
     if (!el) return;
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    // fallback: open in new tab
-  };
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else el.requestFullscreen?.().catch(() => {});
+  }
 
-  if (!src) {
+  if (needsAuth) {
     return (
-      <div className={cn("player-wrap flex items-center justify-center text-text-muted", className)}>
-        <div className="text-center p-6"><AlertTriangle className="mx-auto mb-2 text-brand-light" /><p>Fonte de reprodução indisponível.</p></div>
+      <div className={cn("player-shell grid place-items-center bg-bg-card text-center p-8", className)}>
+        <div>
+          <div className="w-14 h-14 mx-auto rounded-full bg-brand/15 border border-brand/30 grid place-items-center mb-4">
+            <Lock size={24} className="text-brand-light" />
+          </div>
+          <p className="text-white font-semibold">Entre na sua conta para assistir</p>
+          <p className="text-sm text-text-muted mt-1 max-w-sm mx-auto">O player só libera para contas ativas criadas pelo administrador.</p>
+          <Link href="/login" className="btn-primary mx-auto mt-5 inline-flex">Fazer login</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (trialEnded) {
+    return (
+      <div className={cn("player-shell grid place-items-center bg-bg-card text-center p-8", className)}>
+        <div>
+          <div className="w-14 h-14 mx-auto rounded-full bg-amber-400/10 border border-amber-300/25 grid place-items-center mb-4">
+            <Sparkles size={22} className="text-amber-300" />
+          </div>
+          <p className="text-white font-semibold">Seu teste grátis terminou</p>
+          <p className="text-sm text-text-muted mt-1.5 max-w-sm mx-auto">
+            Continue explorando o site à vontade. Para voltar a assistir, é só escolher um plano. Leva um minuto.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <a
+              href={whatsappLink('Olá! Meu teste grátis terminou e quero continuar assistindo.')}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="btn-primary"
+            >
+              <MessageCircle size={16} /> Continuar assistindo
+            </a>
+            <Link href="/#planos" className="btn-ghost">Ver planos</Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="player-wrap group">
-        {loading && !error && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#050608]">
-            <div className="w-14 h-14 rounded-full border-2 border-white/10 border-t-brand flex items-center justify-center animate-spin"><span className="sr-only">Carregando</span></div>
-            <p className="text-sm text-text-muted">Carregando player{title ? `: ${title}` : '...'}</p>
+      <div className="player-shell relative bg-black">
+        {loading && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 z-10">
+            <div className="w-10 h-10 border-2 border-white/20 border-t-brand rounded-full animate-spin" />
+            <span className="text-sm text-text-muted">Carregando player…</span>
           </div>
         )}
-        {error && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-[#050608] p-6 text-center">
-            <AlertTriangle size={32} className="text-brand-light" />
-            <div>
-              <p className="text-white font-medium">Não foi possível carregar o player</p>
-              <p className="text-sm text-text-muted mt-1">Verifique a conexão ou tente novamente. O conteúdo é fornecido pela SuperFlixAPI.</p>
-            </div>
-            <button onClick={reload} className="btn-ghost"><RefreshCw size={16}/> Tentar novamente</button>
+        {error && !loading && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 z-10 p-6 text-center">
+            <AlertTriangle className="text-brand" size={28} />
+            <p className="text-white font-medium">Não foi possível carregar o player.</p>
+            <p className="text-sm text-text-muted max-w-md">A fonte pode estar indisponível no momento. Tente recarregar.</p>
+            <button onClick={reload} className="btn-ghost mt-1"><RefreshCw size={16} /> Tentar novamente</button>
           </div>
         )}
-        <iframe
-          key={key}
-          ref={frameRef}
-          src={src}
-          title={title || 'Player'}
-          allow="autoplay *; encrypted-media *; picture-in-picture *; fullscreen *; clipboard-write *; accelerometer *; gyroscope *; web-share *"
-          allowFullScreen
-          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-fullscreen allow-encrypted-media"
-          referrerPolicy="origin"
-          onLoad={() => { setLoading(false); onLoad?.(); }}
-          onError={() => { setLoading(false); setError(true); }}
-          className={cn("transition-opacity duration-300", loading ? "opacity-0" : "opacity-100")}
-        />
+        {src ? (
+          <iframe
+            key={`${src}-${attempt}`}
+            ref={frameRef}
+            src={src}
+            title={title || 'Player'}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            sandbox={BLOCK_POPUPS ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
+            referrerPolicy="origin"
+            onLoad={() => { setLoading(false); onLoad?.(); }}
+            onError={() => { setLoading(false); setError(true); }}
+            className={cn("transition-opacity duration-300", loading ? "opacity-0" : "opacity-100")}
+          />
+        ) : null}
       </div>
       <div className="flex items-center justify-between gap-3 text-xs text-text-muted">
         <p className="truncate">Reprodução via SuperFlixAPI {season && episode ? `· T${season} E${episode}` : ''}</p>
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={reload} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><RefreshCw size={13}/> Recarregar</button>
+          {src && <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition" title="Abrir o player original em nova aba"><ExternalLink size={13}/> Abrir original</a>}
           <button onClick={fullscreen} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><Maximize size={13}/> Tela cheia</button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCatalog, getByGenre } from "@/services/superflix";
+import { getCatalog, getByGenre } from "@/services/content";
 import { MediaKind } from "@/types";
 
 export const dynamic = "force-dynamic";
