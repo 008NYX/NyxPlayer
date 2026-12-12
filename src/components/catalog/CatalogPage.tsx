@@ -1,0 +1,156 @@
+﻿"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MediaCard } from "@/components/media/MediaCard";
+import { CardSkeleton } from "@/components/media/Skeletons";
+import { Genre, MediaKind, TmdbDetails } from "@/types";
+import { Search, SlidersHorizontal, ChevronDown } from "lucide-react";
+
+const PAGE = 24;
+
+export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title: string; subtitle: string }) {
+  const [genres, setGenres] = useState<Genre[]>([]);
+  const [genre, setGenre] = useState<string>("");
+  const [ids, setIds] = useState<string[]>([]);
+  const [loadingIds, setLoadingIds] = useState(true);
+  const [details, setDetails] = useState<Record<string, TmdbDetails | 'loading' | 'err'>>({});
+  const [visible, setVisible] = useState(PAGE);
+  const [q, setQ] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/superflix/genres?category=${kind}`).then(r => r.json()).then(j => { if (j.ok) setGenres(j.data || []); }).catch(() => {});
+  }, [kind]);
+
+  useEffect(() => {
+    setLoadingIds(true); setErr(null); setVisible(PAGE); setDetails({});
+    const url = `/api/superflix/catalog?category=${kind}${genre ? `&genero=${encodeURIComponent(genre)}` : ''}`;
+    fetch(url).then(r => r.json()).then(j => {
+      if (!j.ok) throw new Error(j.error);
+      const list = (Array.isArray(j.data) ? j.data : []).map((x: unknown) => String(x));
+      const seen = new Set<string>(); const uniq: string[] = [];
+      for (const id of list) { if (id && !seen.has(id)) { seen.add(id); uniq.push(id); } }
+      setIds(uniq);
+    }).catch(e => { setErr(e.message || 'Erro ao carregar catálogo'); setIds([]); })
+      .finally(() => setLoadingIds(false));
+  }, [kind, genre]);
+
+  const filtered = useMemo(() => {
+    if (!q.trim()) return ids;
+    const s = q.toLowerCase();
+    return ids.filter(id => {
+      const d = details[id];
+      if (d && typeof d === 'object') return (d.title || d.name || '').toLowerCase().includes(s) || id.includes(s);
+      return id.includes(s);
+    });
+  }, [ids, q, details]);
+
+  const slice = filtered.slice(0, visible);
+
+  useEffect(() => {
+    if (abortRef.current) abortRef.current.abort();
+    const ctrl = new AbortController(); abortRef.current = ctrl;
+    const missing = slice.filter(id => !details[id]);
+    if (missing.length === 0) return;
+    setDetails(prev => { const n = { ...prev }; missing.forEach(id => { if (!n[id]) n[id] = 'loading'; }); return n; });
+    let i = 0;
+    const run = async () => {
+      const batch = missing.slice(i, i + 6);
+      if (batch.length === 0 || ctrl.signal.aborted) return;
+      await Promise.all(batch.map(async (id) => {
+        try {
+          const r = await fetch(`/api/tmdb/details?kind=${kind}&id=${encodeURIComponent(id)}`, { signal: ctrl.signal, cache: 'no-store' });
+          const j = await r.json();
+          setDetails(prev => ({ ...prev, [id]: j.ok && j.data ? j.data : 'err' }));
+        } catch (e: unknown) {
+          if (e instanceof Error && e.name === 'AbortError') return;
+          setDetails(prev => ({ ...prev, [id]: 'err' }));
+        }
+      }));
+      i += 6;
+      if (i < missing.length && !ctrl.signal.aborted) { setTimeout(run, 250); }
+    };
+    run();
+    return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slice.map(x=>x).join(','), kind]);
+
+  return (
+    <div className="container-app pt-24 pb-16">
+      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-brand-light text-xs font-semibold uppercase tracking-[0.2em] mb-2">Catálogo</p>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-white">{title}</h1>
+          <p className="text-text-muted mt-2 max-w-2xl">{subtitle}</p>
+        </div>
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <div className="relative flex-1 md:w-72">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+            <input value={q} onChange={e => { setQ(e.target.value); setVisible(PAGE); }} placeholder="Filtrar por nome..." className="w-full h-10 pl-9 pr-3 rounded-lg bg-white/5 border border-line text-sm text-white placeholder:text-text-muted/70 outline-none focus:border-brand/60" />
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
+        <span className="inline-flex items-center gap-1.5 text-xs text-text-muted mr-1 shrink-0"><SlidersHorizontal size={14}/> Gêneros:</span>
+        <button onClick={() => { setGenre(''); setVisible(PAGE); }} className={genre === '' ? 'chip chip-active' : 'chip'}>Todos</button>
+        {genres.map(g => (
+          <button key={g.id} onClick={() => { setGenre(g.slug); setVisible(PAGE); }} className={genre === g.slug ? 'chip chip-active' : 'chip'} title={`${g.items_count} títulos`}>
+            {g.name}
+          </button>
+        ))}
+      </div>
+
+      {err && (
+        <div className="surface p-6 text-center text-rose-200 mb-6">
+          <p className="font-medium">Não foi possível carregar o catálogo.</p>
+          <p className="text-sm text-text-muted mt-1">{err}</p>
+          <button onClick={() => setGenre(g => g)} className="btn btn-ghost mt-4" >Tentar novamente</button>
+        </div>
+      )}
+
+      {loadingIds ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">
+          {Array.from({ length: 18 }).map((_, i) => <CardSkeleton key={i} />)}
+        </div>
+      ) : (
+        <>
+          <p className="text-xs text-text-muted mb-4">{filtered.length} título{filtered.length !== 1 ? 's' : ''}{genre ? ` em "${genres.find(g=>g.slug===genre)?.name || genre}"` : ''}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">
+            {slice.map(id => {
+              const d = details[id];
+              const det = d && typeof d === 'object' ? d : null;
+              const loading = d === 'loading' || !d;
+              const fallbackTitle = kind === 'filme' ? `Filme ${id}` : kind === 'serie' ? `Série ${id}` : kind === 'anime' ? `Anime ${id}` : `Dorama ${id}`;
+              return (
+                <MediaCard
+                  key={id}
+                  id={id}
+                  kind={kind}
+                  title={det ? (det.title || det.name || fallbackTitle) : (d === 'err' ? fallbackTitle : 'Carregando...')}
+                  poster={det?.poster_path || det?.backdrop_path || undefined}
+                  year={det ? (det.release_date || det.first_air_date || '').slice(0, 4) : undefined}
+                  rating={det?.vote_average}
+                  loading={loading}
+                />
+              );
+            })}
+          </div>
+          {visible < filtered.length && (
+            <div className="mt-10 flex justify-center">
+              <button onClick={() => setVisible(v => v + PAGE)} className="btn btn-ghost px-6">
+                Carregar mais <ChevronDown size={16} />
+              </button>
+            </div>
+          )}
+          {!loadingIds && filtered.length === 0 && !err && (
+            <div className="py-20 text-center text-text-muted">
+              <p className="text-white font-medium">Nenhum título encontrado</p>
+              <p className="text-sm mt-2">Tente outro gênero ou limpe o filtro.</p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
