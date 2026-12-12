@@ -1,93 +1,100 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
 import { z } from 'zod';
-import { ADMIN_COOKIE, assertSessionSecret, sessionCookieOptions, signSession } from '@/lib/session';
-import { claimOrCheckOwner, clientIpFromHeaders, getAdminAccessState, isIpAllowed } from '@/lib/adminAccess';
+import { ADMIN_COOKIE, SESSION_HOURS, signSession } from '@/lib/session';
+import { claimOrCheckOwner } from '@/lib/adminAccess';
 
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  password: z.string().min(1),
-  deviceId: z.string().max(128).optional(),
+  password: z.string().min(1).max(200),
+  // Identificador do dispositivo/navegador (gerado no client e enviado sempre).
+  // Vincula a sessão admin a ESTE dispositivo para que a senha não "vaze" por cookie.
+  deviceId: z.string().min(8).max(200).optional(),
 });
 
-function readEnvSecret(name: string): string {
-  const raw = (process.env[name] || '').trim();
-  const unquoted =
-    (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))
-      ? raw.slice(1, -1)
-      : raw;
-  return unquoted.trim();
+function readEnvSecret(name: string): string | undefined {
+  const raw = process.env[name] ?? process.env[`NEXT_PUBLIC_${name}`];
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const unquoted = trimmed.replace(/^['"]|['"]$/g, '').trim();
+  return unquoted || undefined;
 }
 
-function sameSecret(a: string, b: string): boolean {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
+function sameSecret(input: string, secret: string): boolean {
+  return input.normalize('NFKC').trim() === secret.normalize('NFKC').trim();
 }
 
 function isHttps(req: NextRequest): boolean {
-  const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-  if (proto) return proto === 'https';
-  return new URL(req.url).protocol === 'https:';
+  const proto = req.headers.get('x-forwarded-proto');
+  if (proto) return proto.split(',')[0].trim() === 'https';
+  return req.nextUrl.protocol === 'https:';
 }
 
 export async function POST(req: NextRequest) {
-  const parsed = schema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Informe a senha do administrador.' }, { status: 400 });
-  }
-
-  const expected = readEnvSecret('ADMIN_PASSWORD');
-  if (!expected) {
+  const secret = readEnvSecret('ADMIN_PASSWORD');
+  if (!secret) {
     return NextResponse.json(
-      { ok: false, error: 'ADMIN_PASSWORD não está definida no ambiente do servidor. Configure-a nas variáveis de ambiente do deploy e publique novamente.' },
-      { status: 500 }
+      { ok: false, error: 'Senha de administração não está definida no servidor (ADMIN_PASSWORD). Peça ao dono do site para configurar.' },
+      { status: 500 },
     );
   }
 
+  let body: unknown = null;
+  try { body = await req.json(); } catch { body = null; }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message?.includes('8')
+      ? 'Identificação do dispositivo ausente ou inválida. Recarregue a página e tente novamente.'
+      : 'Senha inválida.';
+    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+  }
+
+  const { password, deviceId = '' } = parsed.data;
+  if (!sameSecret(password, secret)) {
+    return NextResponse.json({ ok: false, error: 'Senha incorreta.' }, { status: 401 });
+  }
+
+  // Validação por DISPOSITIVO (não por IP): cada navegador/dispositivo precisa
+  // ser autorizado individualmente. O primeiro dispositivo reivindica o posto de
+  // owner quando não há nenhum configurado; os demais precisam ser autorizados.
   try {
-    assertSessionSecret();
+    const res = await claimOrCheckOwner(deviceId);
+    if (!res.deviceAllowed) {
+      const state = res.state;
+      return NextResponse.json(
+        {
+          ok: false,
+          reason: 'DEVICE_NOT_ALLOWED',
+          error: state.ownerDeviceId
+            ? 'Este dispositivo não está autorizado a acessar o painel. Peça ao administrador para liberar este ID de dispositivo.'
+            : 'Não foi possível confirmar este dispositivo. Recarregue a página e tente novamente.',
+          yourDeviceId: deviceId || undefined,
+        },
+        { status: 403 },
+      );
+    }
+
+    // Sessão vinculada ao dispositivo: o cookie só funciona neste dispositivo.
+    const token = await signSession({ sub: 'admin', role: 'admin', deviceId, exp: Date.now() + SESSION_HOURS * 60 * 60 * 1000 });
+    const response = NextResponse.json({
+      ok: true,
+      owner: res.owner,
+      claimed: res.claimed,
+      ...(res.persisted === false ? { warning: 'Autorização aplicada, mas não pôde ser salva no armazenamento do servidor (ambiente read-only). Para tornar permanente, defina ADMIN_OWNER_DEVICE_IDS no ambiente com este ID.' } : {}),
+    });
+    response.cookies.set(ADMIN_COOKIE, token, {
+      httpOnly: true,
+      secure: isHttps(req),
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SESSION_HOURS * 60 * 60,
+    });
+    return response;
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Configuração de sessão inválida.';
+    const message = e instanceof Error ? e.message : 'Erro ao validar acesso.';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
-
-  // Senha exata (tolerando espaço extra acidental de copy/paste nas pontas).
-  const passwordOk = sameSecret(parsed.data.password, expected) || sameSecret(parsed.data.password.trim(), expected);
-  if (!passwordOk) {
-    return NextResponse.json({ ok: false, error: 'Senha do administrador incorreta.' }, { status: 401 });
-  }
-
-  const deviceId = (parsed.data.deviceId || '').trim();
-  const ip = clientIpFromHeaders(req.headers);
-
-  // Primeiro login bem-sucedido reivindica o admin. Depois disso, só
-  // dispositivos/IPs autorizados entram (a senha sozinha não basta).
-  // Em serverless sem FS persistente, configure ADMIN_OWNER_DEVICE_ID no ambiente.
-  const state = await getAdminAccessState();
-  if (!state.ownerDeviceId) {
-    if (!deviceId) {
-      return NextResponse.json({ ok: false, code: 'DEVICE_REQUIRED', error: 'Não foi possível identificar este dispositivo. Recarregue a página e tente novamente.' }, { status: 400 });
-    }
-    const claimed = await claimOrCheckOwner(deviceId);
-    if (!claimed.owner) {
-      return NextResponse.json({ ok: false, code: 'NOT_AUTHORIZED', error: 'Acesso não autorizado.' }, { status: 403 });
-    }
-    if (!claimed.persisted) {
-      console.warn('[admin] Owner claim não foi persistido (FS indisponível). Configure ADMIN_OWNER_DEVICE_ID no ambiente para fixar o acesso.');
-    }
-  } else {
-    const access = await claimOrCheckOwner(deviceId); // apenas checa (considera env + arquivo)
-    const ipAllowed = isIpAllowed(access.state, ip);
-    if (!access.deviceAllowed && !ipAllowed) {
-      return NextResponse.json({ ok: false, code: 'NOT_AUTHORIZED', error: 'Acesso não autorizado.' }, { status: 403 });
-    }
-  }
-
-  const maxAge = 8 * 3600;
-  const token = await signSession({ sub: 'admin', role: 'admin', exp: Date.now() + maxAge * 1000 });
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(ADMIN_COOKIE, token, sessionCookieOptions(maxAge, isHttps(req)));
-  return res;
 }
+
+

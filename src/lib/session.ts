@@ -26,7 +26,8 @@ export interface SessionPayload {
   sub: string;
   role: Role;
   exp: number;
-  sid?: string; // identifica a tela desta sessão
+  sid?: string; // identifica a tela desta sessão (contas)
+  deviceId?: string; // identifica o dispositivo do admin (vincula a sessão ao dispositivo)
 }
 
 function sessionSecret(): string {
@@ -58,7 +59,13 @@ function fromB64Url(value: string): Uint8Array<ArrayBuffer> {
 }
 
 async function getKey(): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', enc.encode(sessionSecret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return crypto.subtle.importKey(
+    'raw',
+    enc.encode(sessionSecret()),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify']
+  );
 }
 
 export async function signSession(payload: SessionPayload): Promise<string> {
@@ -67,22 +74,31 @@ export async function signSession(payload: SessionPayload): Promise<string> {
   return `${body}.${toB64Url(new Uint8Array(sig))}`;
 }
 
-export async function verifySession(token?: string | null): Promise<SessionPayload | null> {
+export async function verifySession(token: string | undefined | null): Promise<SessionPayload | null> {
   if (!token) return null;
-  const [body, sig] = token.split('.');
-  if (!body || !sig) return null;
+  const dot = token.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const body = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
   try {
     const ok = await crypto.subtle.verify('HMAC', await getKey(), fromB64Url(sig), enc.encode(body));
     if (!ok) return null;
     const payload = JSON.parse(dec.decode(fromB64Url(body))) as SessionPayload;
-    if (!payload || typeof payload.sub !== 'string' || typeof payload.exp !== 'number') return null;
     if (payload.exp < Date.now()) return null;
+    if (payload.role !== 'user' && payload.role !== 'admin') return null;
+    if (typeof payload.sub !== 'string' || !payload.sub) return null;
     return payload;
   } catch {
     return null;
   }
 }
 
-export function sessionCookieOptions(maxAge: number, secure: boolean) {
-  return { httpOnly: true, sameSite: 'lax' as const, path: '/', maxAge, secure };
+export function sessionCookieOptions(maxAgeSeconds: number, secure = false) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure,
+    path: '/',
+    maxAge: maxAgeSeconds,
+  };
 }
