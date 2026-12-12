@@ -1,21 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// O painel não aparece no site e só responde para os IPs da lista ADMIN_ALLOWED_IPS.
-// Para qualquer outro endereço a resposta é 404, como se a rota não existisse.
+// Proteção opcional por IP do painel admin.
+// Por padrão (sem ADMIN_ALLOWED_IPS definido) a rota responde normalmente e a
+// proteção de acesso fica a cargo da autenticação por senha do admin.
+// Se ADMIN_ALLOWED_IPS estiver definido, apenas os IPs listados recebem resposta;
+// qualquer outro recebe 404 (a rota fica oculta).
 
-function hostName(req: NextRequest): string {
-  return (req.headers.get('host') || '').split(':')[0].toLowerCase();
-}
-
-// Sem proxy, o servidor não vê o IP do cliente. Nesse caso usamos o endereço pelo qual ele entrou.
 function clientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || '';
   const ip = forwarded.split(',')[0].trim();
   if (ip) return ip.replace(/^\[|\]$/g, '').replace(/^::ffff:/i, '');
-
-  const host = hostName(req);
-  if (host === 'localhost' || host === '::1' || host === '[::1]') return '127.0.0.1';
-  return host.replace(/^\[|\]$/g, '');
+  return '';
 }
 
 function normalize(value: string): string {
@@ -24,10 +19,13 @@ function normalize(value: string): string {
 }
 
 function adminAllowed(req: NextRequest): boolean {
-  const allowed = (process.env.ADMIN_ALLOWED_IPS || '127.0.0.1,::1')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const raw = (process.env.ADMIN_ALLOWED_IPS || '').trim();
+  // Sem configuração explícita: não restringe por IP (admin protegido por senha).
+  if (!raw) return true;
+
+  const allowed = raw.split(',').map((s) => s.trim()).filter(Boolean);
+  if (allowed.length === 0) return true;
+
   const ip = clientIp(req);
   if (!ip) return false;
   return allowed.some((entry) => normalize(entry) === normalize(ip));

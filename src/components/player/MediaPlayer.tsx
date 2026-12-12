@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Maximize, RefreshCw, ExternalLink, Lock, Sparkles, MessageCircle } from "lucide-react";
+import { AlertTriangle, Maximize, RefreshCw, Lock, Sparkles, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { PlayerOptions } from "@/types";
 import { cn } from "@/lib/utils";
@@ -161,7 +161,6 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         <p className="truncate">Reprodução via SuperFlixAPI {season && episode ? `· T${season} E${episode}` : ''}</p>
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={reload} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><RefreshCw size={13}/> Recarregar</button>
-          {src && <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition" title="Abrir o player original em nova aba"><ExternalLink size={13}/> Abrir original</a>}
           <button onClick={fullscreen} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><Maximize size={13}/> Tela cheia</button>
         </div>
       </div>
