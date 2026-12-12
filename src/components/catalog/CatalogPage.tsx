@@ -3,11 +3,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MediaCard } from "@/components/media/MediaCard";
 import { CardSkeleton } from "@/components/media/Skeletons";
 import { Genre, MediaKind, TmdbDetails } from "@/types";
-import { Search, SlidersHorizontal, ChevronDown } from "lucide-react";
+import { Search, SlidersHorizontal, ChevronDown, X } from "lucide-react";
+import { usePlayerSettings } from "@/hooks/usePlayerSettings";
+import { isAdultText } from "@/lib/adult";
 
 const PAGE = 24;
 
 export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title: string; subtitle: string }) {
+  const { settings } = usePlayerSettings();
   const [genres, setGenres] = useState<Genre[]>([]);
   const [genre, setGenre] = useState<string>("");
   const [ids, setIds] = useState<string[]>([]);
@@ -36,14 +39,19 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
   }, [kind, genre]);
 
   const filtered = useMemo(() => {
-    if (!q.trim()) return ids;
-    const s = q.toLowerCase();
-    return ids.filter(id => {
+    const hideAdult = !!settings.hideAdult;
+    const s = q.trim().toLowerCase();
+    return ids.filter((id) => {
       const d = details[id];
-      if (d && typeof d === 'object') return (d.title || d.name || '').toLowerCase().includes(s) || id.includes(s);
+      const det = d && typeof d === 'object' ? d : null;
+      if (hideAdult) {
+        if (det && ((det as any).adult || isAdultText(det.title || det.name || ''))) return false;
+      }
+      if (!s) return true;
+      if (det) return (det.title || det.name || '').toLowerCase().includes(s) || id.includes(s);
       return id.includes(s);
     });
-  }, [ids, q, details]);
+  }, [ids, q, details, settings.hideAdult]);
 
   const slice = filtered.slice(0, visible);
 
@@ -91,14 +99,33 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
         </div>
       </div>
 
-      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
-        <span className="inline-flex items-center gap-1.5 text-xs text-text-muted mr-1 shrink-0"><SlidersHorizontal size={14}/> Gêneros:</span>
-        <button onClick={() => { setGenre(''); setVisible(PAGE); }} className={genre === '' ? 'chip chip-active' : 'chip'}>Todos</button>
-        {genres.map(g => (
-          <button key={g.id} onClick={() => { setGenre(g.slug); setVisible(PAGE); }} className={genre === g.slug ? 'chip chip-active' : 'chip'} title={`${g.items_count} títulos`}>
-            {g.name}
-          </button>
-        ))}
+      <div className="mb-6 rounded-2xl border border-line/70 bg-surface/40 p-3 md:p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-2 text-sm text-white">
+            <SlidersHorizontal size={15} className="text-brand-light" />
+            <span className="font-medium">Filtros</span>
+            <span className="text-xs text-text-muted">({filtered.length} resultado{filtered.length !== 1 ? 's' : ''})</span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {genre && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand/15 text-brand-light border border-brand/30 px-2.5 py-1 text-[11px]">
+                Gênero: {genres.find(g => g.slug === genre)?.name || genre}
+                <button onClick={() => { setGenre(''); setVisible(PAGE); }} className="hover:text-white" aria-label="Limpar gênero"><X size={12} /></button>
+              </span>
+            )}
+            {q.trim() && (
+              <button onClick={() => { setQ(''); setVisible(PAGE); }} className="text-xs text-text-muted hover:text-white underline underline-offset-2">Limpar busca</button>
+            )}
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          <button onClick={() => { setGenre(''); setVisible(PAGE); }} className={genre === '' ? 'chip chip-active' : 'chip'}>Todos</button>
+          {genres.map(g => (
+            <button key={g.id} onClick={() => { setGenre(g.slug); setVisible(PAGE); }} className={genre === g.slug ? 'chip chip-active' : 'chip'} title={`${g.items_count ?? ''} títulos`}>
+              {g.name}
+            </button>
+          ))}
+        </div>
       </div>
 
       {err && (

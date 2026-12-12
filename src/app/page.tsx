@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Play, Tv, Radio, CalendarDays } from "lucide-react";
+import { ChevronRight, Play, Tv, Radio, CalendarDays, Clapperboard } from "lucide-react";
 import { HeroBanner, HeroItem } from "@/components/media/HeroBanner";
 import { CarouselItem, MediaCarousel } from "@/components/media/MediaCarousel";
 import { MediaCard } from "@/components/media/MediaCard";
 import { RowSkeleton, HeroSkeleton } from "@/components/media/Skeletons";
 import { useHistory } from "@/hooks/useHistory";
+import { usePlayerSettings } from "@/hooks/usePlayerSettings";
 import { imgUrl } from "@/lib/utils";
+import { isAdultText, isAdultChannel } from "@/lib/adult";
+import { PROVIDERS } from "@/lib/providers";
 import { TmdbDetails, Channel, SportEvent, CalendarItem } from "@/types";
 
 type CardItem = { id: string; title: string; image?: string; rating?: number; year?: string; href: string; badge?: string };
@@ -44,6 +47,7 @@ type ContinueCard = { key: string; id: string; title: string; image?: string; hr
 
 export default function Home() {
   const { items: history } = useHistory();
+  const { settings } = usePlayerSettings();
   const [hero, setHero] = useState<HeroItem | null>(null);
   const [movies, setMovies] = useState<CardItem[]>([]);
   const [series, setSeries] = useState<CardItem[]>([]);
@@ -54,6 +58,11 @@ export default function Home() {
   const [calendar, setCalendar] = useState<CalendarItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [continueCards, setContinueCards] = useState<ContinueCard[]>([]);
+  const [provider, setProvider] = useState<number | "">("");
+  const [provKind, setProvKind] = useState<"movie" | "tv">("movie");
+  const [provItems, setProvItems] = useState<(CardItem & { kind: "filme" | "serie" | "anime" | "dorama" })[]>([]);
+  const [provLoading, setProvLoading] = useState(false);
+  const hideAdult = settings.hideAdult;
 
   useEffect(() => {
     let alive = true;
@@ -96,6 +105,26 @@ export default function Home() {
     void loadContinue();
     return () => { alive = false; };
   }, [history]);
+
+  useEffect(() => {
+    if (!provider) { setProvItems([]); return; }
+    let alive = true;
+    setProvLoading(true);
+    fetch(`/api/tmdb/discover?provider=${encodeURIComponent(provider)}&kind=${provKind}&page=1`, { cache: "no-store" })
+      .then(r => r.json())
+      .then(j => {
+        if (!alive) return;
+        const list = Array.isArray(j?.data) ? j.data : [];
+        const kind = (provKind === "movie" ? "filme" : "serie") as "filme" | "serie";
+        const mapped = list
+          .map((d: TmdbDetails) => ({ ...mapDetail(d, kind), kind }))
+          .filter((c) => !hideAdult || !isAdultText(c.title));
+        setProvItems(mapped);
+      })
+      .catch(() => { if (alive) setProvItems([]); })
+      .finally(() => { if (alive) setProvLoading(false); });
+    return () => { alive = false; };
+  }, [provider, provKind, hideAdult]);
 
   useEffect(() => {
     let alive = true;
@@ -158,38 +187,86 @@ export default function Home() {
         </section>
       )}
 
+      <section className="py-8">
+        <div className="container-app mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 className="text-xl md:text-2xl font-extrabold tracking-tight flex items-center gap-2"><Clapperboard size={20} className="text-brand" />Explorar por provedor</h2>
+            <p className="text-sm text-text-muted mt-1">Escolha um serviço para ver apenas títulos disponíveis nele.</p>
+          </div>
+          {provider && (
+            <div className="flex items-center gap-2 bg-white/5 border border-line rounded-lg p-1 w-fit">
+              <button onClick={() => setProvKind("movie")} className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${provKind === "movie" ? "bg-brand text-white" : "text-text-muted hover:text-white"}`}>Filmes</button>
+              <button onClick={() => setProvKind("tv")} className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${provKind === "tv" ? "bg-brand text-white" : "text-text-muted hover:text-white"}`}>Séries</button>
+            </div>
+          )}
+        </div>
+        <div className="container-app">
+          <div className="flex flex-wrap gap-3">
+            {PROVIDERS.map((p) => {
+              const active = provider === p.id;
+              return (
+                <button key={p.id} onClick={() => setProvider(active ? "" : p.id)}
+                  className={`group flex items-center gap-3 px-4 py-3 rounded-xl border transition min-w-[150px] ${active ? "bg-brand/15 border-brand/60 text-white shadow-[0_0_0_1px_rgba(229,9,20,0.25)]" : "bg-white/[0.03] border-line text-text-muted hover:text-white hover:border-white/20 hover:bg-white/[0.06]"}`}>
+                  <span className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-black tracking-tight ${active ? "bg-brand text-white" : "bg-white/8 text-white/90"}`}>{p.short}</span>
+                  <span className="text-sm font-semibold">{p.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          {provider && (
+            <div className="mt-6">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-sm text-text-muted">{provLoading ? "Carregando títulos..." : `${provItems.length} títulos encontrados`}{provider ? ` em ${PROVIDERS.find(p=>p.id===provider)?.name}` : ""}</p>
+                <button onClick={() => setProvider("")} className="text-xs text-text-muted hover:text-white underline underline-offset-2">Limpar filtro</button>
+              </div>
+              {provLoading ? <RowSkeleton /> : provItems.length > 0 ? (
+                <MediaCarousel>
+                  {provItems.map((m) => (
+                    <CarouselItem key={`prov-${m.id}`} className="basis-[42%] sm:basis-[28%] md:basis-[22%] lg:basis-[16%] xl:basis-[14%]">
+                      <MediaCard {...m} />
+                    </CarouselItem>
+                  ))}
+                </MediaCarousel>
+              ) : (
+                <div className="surface p-6 text-center text-text-muted text-sm">Nenhum título encontrado para este provedor no momento.</div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
       <section className="py-6">
         <SectionHead title="Filmes em destaque" href="/filmes" icon={<span className="w-1.5 h-6 bg-brand rounded-full inline-block" />} />
         {loading && movies.length === 0 ? <RowSkeleton /> : (
-          <MediaCarousel>{movies.map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="filme" /></CarouselItem>)}</MediaCarousel>
+          <MediaCarousel>{movies.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="filme" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
       <section className="py-6 bg-surface/30 border-y border-line/60">
         <SectionHead title="Séries em destaque" href="/series" icon={<span className="w-1.5 h-6 bg-sky-400 rounded-full inline-block" />} />
         {loading && series.length === 0 ? <RowSkeleton /> : (
-          <MediaCarousel>{series.map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="serie" /></CarouselItem>)}</MediaCarousel>
+          <MediaCarousel>{series.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="serie" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
       <section className="py-6">
         <SectionHead title="Animes em destaque" href="/animes" icon={<span className="w-1.5 h-6 bg-pink-400 rounded-full inline-block" />} />
         {loading && animes.length === 0 ? <RowSkeleton /> : (
-          <MediaCarousel>{animes.map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="anime" /></CarouselItem>)}</MediaCarousel>
+          <MediaCarousel>{animes.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="anime" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
       <section className="py-6">
         <SectionHead title="Doramas em destaque" href="/doramas" icon={<span className="w-1.5 h-6 bg-amber-400 rounded-full inline-block" />} />
         {loading && doramas.length === 0 ? <RowSkeleton /> : (
-          <MediaCarousel>{doramas.map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="dorama" /></CarouselItem>)}</MediaCarousel>
+          <MediaCarousel>{doramas.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="dorama" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
       <section className="py-8">
         <SectionHead title="Canais ao vivo" href="/canais" icon={<Tv size={20} className="text-brand" />} />
         <div className="container-app grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {channels.slice(0, 12).map((ch) => (
+          {channels.filter((ch) => !hideAdult || !isAdultChannel(ch)).slice(0, 12).map((ch) => (
             <Link key={ch.id} href={`/canais?canal=${encodeURIComponent(ch.id)}`} className="surface group p-4 flex flex-col items-center gap-3 hover:border-brand/40 transition">
               <div className="w-full aspect-video rounded-lg bg-black/40 border border-line/60 flex items-center justify-center overflow-hidden p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -4,8 +4,11 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Tv, Search, X, Signal } from "lucide-react";
 import { Channel, ChannelCategory } from "@/types";
 import { cn } from "@/lib/utils";
+import { usePlayerSettings } from "@/hooks/usePlayerSettings";
+import { isAdultChannel } from "@/lib/adult";
 
 function CanaisInner() {
+  const { settings } = usePlayerSettings();
   const sp = useSearchParams();
   const router = useRouter();
   const initial = sp.get("canal") || "";
@@ -32,15 +35,18 @@ function CanaisInner() {
     return () => ctrl.abort();
   }, [q, cat]);
 
-  useEffect(() => {
-    if (!channels.length) return;
-    const target = initial || selected?.id;
-    if (target) { const f = channels.find(c => c.id === target); if (f) setSelected(f); }
-    if (!selected && channels.length && !initial) setSelected(channels[0]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channels, initial]);
+  const filtered = useMemo(() => {
+    const base = settings.hideAdult ? channels.filter((c) => !isAdultChannel(c)) : channels;
+    return base;
+  }, [channels, settings.hideAdult]);
 
-  const filtered = useMemo(() => channels, [channels]);
+  useEffect(() => {
+    if (!filtered.length) { setSelected(null); return; }
+    const target = initial || selected?.id;
+    if (target) { const f = filtered.find(c => c.id === target); if (f) { setSelected(f); return; } }
+    if (!selected || !filtered.some(c => c.id === selected.id)) setSelected(filtered[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, initial]);
 
   function pick(c: Channel) {
     setSelected(c);

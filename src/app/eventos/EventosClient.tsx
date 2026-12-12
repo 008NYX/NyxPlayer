@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Radio, Search, ExternalLink, Play, Trophy, Clock, X } from "lucide-react";
 import { SportEvent } from "@/types";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,8 @@ function normalize(ev: Record<string, unknown>): SportEvent {
 }
 
 export function EventosClient() {
+  const sp = useSearchParams();
+  const wanted = sp.get("event") || "";
   const [events, setEvents] = useState<SportEvent[]>([]);
   const [cats, setCats] = useState<{ id: string; name: string }[]>([]);
   const [q, setQ] = useState("");
@@ -71,6 +74,12 @@ export function EventosClient() {
       .finally(() => setLoading(false));
     return () => ctrl.abort();
   }, [q]);
+
+  useEffect(() => {
+    if (!wanted || !events.length || player) return;
+    const found = events.find((e) => e.id === wanted);
+    if (found) setPlayer(found);
+  }, [wanted, events, player]);
 
   const filtered = useMemo(() => {
     if (!cat) return events;

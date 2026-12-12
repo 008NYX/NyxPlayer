@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Settings, Trash2, Moon, Sun, MonitorPlay, Palette, History, X } from "lucide-react";
+import { Settings, Trash2, Moon, Sun, MonitorPlay, Palette, History, X, ShieldAlert } from "lucide-react";
 import { useHistory } from "@/hooks/useHistory";
 import { usePlayerSettings } from "@/hooks/usePlayerSettings";
 import { imgUrl } from "@/lib/utils";
@@ -9,7 +9,7 @@ import type { PlayerOptions } from "@/types";
 
 export default function ConfigPage() {
   const { items, clear, remove } = useHistory();
-  const { settings, patchPlayer, reset } = usePlayerSettings();
+  const { settings, patchPlayer, patch, reset } = usePlayerSettings();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [mounted, setMounted] = useState(false);
 
@@ -70,6 +70,18 @@ export default function ConfigPage() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="bg-surface-1/50 border border-white/5 rounded-2xl p-6">
+          <h2 className="font-semibold text-lg flex items-center gap-2 mb-4"><ShieldAlert size={18} className="text-brand-light" />Conteúdo adulto</h2>
+          <p className="text-sm text-text-muted mb-4">Controle a exibição de conteúdos e canais marcados como adultos (+18).</p>
+          <label className="flex items-center justify-between gap-4 py-2">
+            <div>
+              <p className="text-sm font-medium">Ocultar filmes e canais adultos</p>
+              <p className="text-xs text-text-muted">Quando ativado, títulos/canais adultos são escondidos da página inicial, catálogos, busca e lista de canais. A preferência fica salva neste dispositivo.</p>
+            </div>
+            <input type="checkbox" checked={!!settings.hideAdult} onChange={e => patch({ hideAdult: e.target.checked })} className="w-5 h-5 accent-[#e50914]" />
+          </label>
         </section>
 
         <section className="bg-surface-1/50 border border-white/5 rounded-2xl p-6">

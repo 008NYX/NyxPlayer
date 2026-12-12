@@ -54,9 +54,22 @@ export async function getTopRated(kind: string): Promise<TmdbDetails[]> {
   return data?.results || [];
 }
 
-export async function searchMulti(query: string): Promise<TmdbDetails[]> {
-  const data = await tmdb<{ results: (TmdbDetails & { media_type?: string })[] }>('/search/multi', { query }, 600);
+export async function searchMulti(query: string): Promise<(TmdbDetails & { media_type?: string })[]> {
+  const data = await tmdb<{ results: (TmdbDetails & { media_type?: string })[] }>('/search/multi', { query, include_adult: 'false' }, 600);
   return (data?.results || []).filter((r) => r.media_type === 'movie' || r.media_type === 'tv');
+}
+
+export async function discoverByProvider(kind: string, providerId: number, page = 1): Promise<TmdbDetails[]> {
+  const t = kindToTmdb(kind);
+  const data = await tmdb<{ results: TmdbDetails[] }>(`/discover/${t}`, {
+    with_watch_providers: String(providerId),
+    watch_region: 'BR',
+    with_watch_monetization_types: 'flatrate|ads|free',
+    sort_by: 'popularity.desc',
+    include_adult: 'false',
+    page: String(page),
+  }, 1800);
+  return data?.results || [];
 }
 
 // Batch-resolve IDs to details (limited concurrency)
