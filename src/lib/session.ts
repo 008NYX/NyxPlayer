@@ -3,7 +3,18 @@
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-const SECRET = process.env.AUTH_SECRET || 'nyxplayer-dev-secret-change-me';
+const DEV_SECRET = 'nyxplayer-dev-secret-change-me';
+
+function readSecretEnv(): string {
+  const raw = (process.env.AUTH_SECRET || '').trim();
+  const unquoted =
+    (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))
+      ? raw.slice(1, -1)
+      : raw;
+  return unquoted.trim();
+}
+
+const SECRET = readSecretEnv();
 
 export const SESSION_COOKIE = 'nyx_session';
 export const ADMIN_COOKIE = 'nyx_admin';
@@ -16,6 +27,20 @@ export interface SessionPayload {
   role: Role;
   exp: number;
   sid?: string; // identifica a tela desta sessão
+}
+
+function sessionSecret(): string {
+  if (SECRET) return SECRET;
+  // Em produção, nunca usar segredo previsível.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET não está definida no ambiente do servidor. Configure-a nas variáveis de ambiente do deploy e publique novamente.');
+  }
+  return DEV_SECRET;
+}
+
+export function assertSessionSecret(): void {
+  // Lança com mensagem clara quando a configuração de produção é insegura/ausente.
+  void sessionSecret();
 }
 
 function toB64Url(bytes: Uint8Array): string {
@@ -33,7 +58,7 @@ function fromB64Url(value: string): Uint8Array<ArrayBuffer> {
 }
 
 async function getKey(): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return crypto.subtle.importKey('raw', enc.encode(sessionSecret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
 export async function signSession(payload: SessionPayload): Promise<string> {
