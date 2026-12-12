@@ -9,8 +9,40 @@ import { accountExpiryEnd } from './accountExpiry';
 
 const scryptAsync = promisify(scrypt) as (password: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
-const DATA_DIR = process.env.NYX_DATA_DIR || path.join(process.cwd(), '.data');
-const FILE = path.join(DATA_DIR, 'accounts.json');
+const DEFAULT_DIR = process.env.NYX_DATA_DIR || path.join(process.cwd(), '.data');
+const TMP_DIR = path.join(process.env.TMPDIR || process.env.TEMP || '/tmp', 'nyxplayer-data');
+const DIR_CANDIDATES = [DEFAULT_DIR, TMP_DIR];
+let resolvedDir: string | null = null;
+
+async function ensureWritableDir(dir: string): Promise<boolean> {
+  try {
+    await fs.mkdir(dir, { recursive: true });
+    const probe = path.join(dir, `.nyx-accounts-${Date.now()}-${randomBytes(4).toString('hex')}.tmp`);
+    await fs.writeFile(probe, '1', 'utf8');
+    await fs.unlink(probe).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function getDataDir(): Promise<string> {
+  if (resolvedDir) return resolvedDir;
+  // Tenta o diretório padrão e, se não for gravável (ex.: /var/task em serverless), cai para /tmp.
+  for (const dir of DIR_CANDIDATES) {
+    if (await ensureWritableDir(dir)) {
+      resolvedDir = dir;
+      return dir;
+    }
+  }
+  // Último recurso: /tmp (pode falhar, mas evita assumir /var/task como gravável).
+  resolvedDir = TMP_DIR;
+  return TMP_DIR;
+}
+
+async function filePath(): Promise<string> {
+  return path.join(await getDataDir(), 'accounts.json');
+}
 
 export interface Device {
   id: string;
@@ -60,7 +92,7 @@ function activeDevices(account: Account, now = Date.now()): Device[] {
 
 async function readAll(): Promise<Account[]> {
   try {
-    const raw = await fs.readFile(FILE, 'utf8');
+    const raw = await fs.readFile(await filePath(), 'utf8');
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -69,8 +101,12 @@ async function readAll(): Promise<Account[]> {
 }
 
 async function writeAll(list: Account[]): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(FILE, JSON.stringify(list, null, 2), 'utf8');
+  const dir = await getDataDir();
+  await fs.mkdir(dir, { recursive: true });
+  const file = path.join(dir, 'accounts.json');
+  const tmp = path.join(dir, `.accounts-${Date.now()}-${randomBytes(4).toString('hex')}.tmp`);
+  await fs.writeFile(tmp, JSON.stringify(list, null, 2), 'utf8');
+  await fs.rename(tmp, file);
 }
 
 export function normalizeUsername(username: string): string {

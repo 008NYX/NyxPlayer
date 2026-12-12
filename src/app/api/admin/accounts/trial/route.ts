@@ -1,36 +1,49 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { randomInt } from 'crypto';
+import { createTrialAccount } from '@/lib/accounts';
 import { isAdmin } from '@/lib/adminGuard';
-import { createTrialAccount, toPublic } from '@/lib/accounts';
 
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3, 'Use pelo menos 3 caracteres.')
-    .max(32, 'Use no máximo 32 caracteres.')
-    .regex(/^[a-zA-Z0-9._-]+$/, 'Use apenas letras, números, ponto, hífen ou sublinhado.'),
-  hours: z.coerce.number().int().min(1, 'Use pelo menos 1 hora.').max(720, 'Use no máximo 720 horas.'),
+  hours: z.coerce.number().int().min(1).max(720),
+  screens: z.coerce.number().int().min(1).max(5).optional(),
 });
+
+function makeUsername(): string {
+  const n = randomInt(100000, 999999);
+  return `teste_${n}`;
+}
 
 // Cria conta de teste grátis com duração em horas e senha aleatória.
 export async function POST(req: NextRequest) {
   if (!(await isAdmin())) {
-    return NextResponse.json({ ok: false, error: 'Acesso negado' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Não autorizado.' }, { status: 401 });
   }
 
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message || 'Dados inválidos.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Informe as horas (1 a 720) e as telas.' }, { status: 400 });
   }
 
+  const { hours, screens = 1 } = parsed.data;
+  const username = makeUsername();
   try {
-    const { account, password } = await createTrialAccount(parsed.data);
-    return NextResponse.json({ ok: true, data: { account: toPublic(account), password } });
+    const { account, password } = await createTrialAccount({ username, hours, screens });
+    return NextResponse.json({
+      ok: true,
+      data: {
+        username: account.username,
+        password,
+        hours,
+        screens: account.screens,
+        expiresAt: account.expiresAt,
+        trialEndsAt: account.trialEndsAt,
+      },
+    });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível criar a conta de teste.';
-    return NextResponse.json({ ok: false, error: message }, { status: 409 });
+    return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }
