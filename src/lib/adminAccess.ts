@@ -1,8 +1,6 @@
-﻿import { promises as fs } from 'fs';
-import path from 'path';
+﻿import { storeRead, storeWrite } from './store';
 
-const DEFAULT_DIR = process.env.NYX_DATA_DIR || path.join(process.cwd(), '.data');
-const TMP_DIR = path.join(process.env.TMPDIR || process.env.TEMP || '/tmp', 'nyxplayer-admin');
+const STORE_NAME = 'admin-access';
 
 function normalizeIp(value: string): string {
   return value.trim().replace(/^\[|\]$/g, '').replace(/^::ffff:/i, '').toLowerCase();
@@ -46,67 +44,26 @@ function empty(): AdminAccessState {
   return { ownerDeviceId: null, allowedDevices: [], allowedIps: [] };
 }
 
-async function pickDir(): Promise<string> {
-  for (const dir of [DEFAULT_DIR, TMP_DIR]) {
-    try {
-      await fs.mkdir(dir, { recursive: true });
-      const probe = path.join(dir, '.nyx-write-probe');
-      await fs.writeFile(probe, '1', 'utf8');
-      await fs.unlink(probe).catch(() => {});
-      return dir;
-    } catch {
-      // tenta próximo (ex.: /var/task read-only em serverless)
-    }
-  }
-  return DEFAULT_DIR;
-}
-
-let resolvedDir: string | null = null;
-async function getDir(): Promise<string> {
-  if (resolvedDir) return resolvedDir;
-  resolvedDir = await pickDir();
-  return resolvedDir;
-}
-
-async function filePath(): Promise<string> {
-  return path.join(await getDir(), 'admin-access.json');
-}
-
 async function readState(): Promise<AdminAccessState> {
-  try {
-    const raw = await fs.readFile(await filePath(), 'utf8');
-    const parsed = JSON.parse(raw) as Partial<AdminAccessState>;
-    return {
-      ownerDeviceId: typeof parsed.ownerDeviceId === 'string' && parsed.ownerDeviceId ? parsed.ownerDeviceId : null,
-      allowedDevices: Array.isArray(parsed.allowedDevices)
-        ? parsed.allowedDevices
-            .map((e) => ({ value: cleanId((e as AccessEntry).value), label: (e as AccessEntry).label, addedAt: (e as AccessEntry).addedAt || new Date().toISOString() }))
-            .filter((e) => e.value)
-        : [],
-      allowedIps: Array.isArray(parsed.allowedIps)
-        ? parsed.allowedIps
-            .map((e) => ({ value: normalizeIp(String((e as AccessEntry).value || '')), label: (e as AccessEntry).label, addedAt: (e as AccessEntry).addedAt || new Date().toISOString() }))
-            .filter((e) => e.value)
-        : [],
-    };
-  } catch {
-    return empty();
-  }
+  const parsed = await storeRead<Partial<AdminAccessState>>(STORE_NAME, empty());
+  return {
+    ownerDeviceId: typeof parsed.ownerDeviceId === 'string' && parsed.ownerDeviceId ? parsed.ownerDeviceId : null,
+    allowedDevices: Array.isArray(parsed.allowedDevices)
+      ? parsed.allowedDevices
+          .map((e) => ({ value: cleanId((e as AccessEntry).value), label: (e as AccessEntry).label, addedAt: (e as AccessEntry).addedAt || new Date().toISOString() }))
+          .filter((e) => e.value)
+      : [],
+    allowedIps: Array.isArray(parsed.allowedIps)
+      ? parsed.allowedIps
+          .map((e) => ({ value: normalizeIp(String((e as AccessEntry).value || '')), label: (e as AccessEntry).label, addedAt: (e as AccessEntry).addedAt || new Date().toISOString() }))
+          .filter((e) => e.value)
+      : [],
+  };
 }
 
 async function writeState(state: AdminAccessState): Promise<boolean> {
-  try {
-    const dir = await getDir();
-    await fs.mkdir(dir, { recursive: true });
-    const file = path.join(dir, 'admin-access.json');
-    const tmp = file + '.tmp';
-    await fs.writeFile(tmp, JSON.stringify(state, null, 2), 'utf8');
-    await fs.rename(tmp, file);
-    return true;
-  } catch {
-    // Em ambientes serverless o FS pode ser efêmero/read-only; não derrubar o login.
-    return false;
-  }
+  // Em ambientes serverless o FS pode ser efêmero/read-only; não derrubar o login.
+  return storeWrite(STORE_NAME, state);
 }
 
 function mergedState(fileState: AdminAccessState): AdminAccessState {
@@ -162,7 +119,6 @@ export async function claimOrCheckOwner(deviceId: string): Promise<{ state: Admi
     const confirmed = mergedState(persisted ? await readState() : fileState);
     // Mesmo sem persistência (serverless read-only), o claim é aceito nesta requisição
     // porque a senha foi validada e não havia owner configurado.
-    const owner = confirmed.ownerDeviceId === id || !fileState.ownerDeviceId ? true : confirmed.ownerDeviceId === id;
     return { state: confirmed, owner: true, claimed: true, deviceAllowed: true, persisted };
   }
 
@@ -178,7 +134,7 @@ export async function authorizeDevice(deviceId: string, label?: string): Promise
   if (!state.allowedDevices.some((d) => d.value === id)) {
     state.allowedDevices.push({ value: id, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() });
     const ok = await writeState(state);
-    if (!ok) throw new Error('Não foi possível salvar a autorização (armazenamento indisponível). Configure ADMIN_ALLOWED_DEVICE_IDS no ambiente.');
+    if (!ok) throw new Error('Não foi possível salvar a autorização (armazenamento indisponível). Configure ADMIN_ALLOWED_DEVICE_IDS no ambiente ou um KV persistente.');
   }
   return mergedState(await readState());
 }

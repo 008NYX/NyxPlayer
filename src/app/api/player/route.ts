@@ -51,13 +51,21 @@ export async function POST(req: NextRequest) {
   }
 
   // Confere se esta tela continua conectada. Se o limite de telas foi usado por outra sessão, cai aqui.
-  const session = await verifySession(cookies().get(SESSION_COOKIE)?.value);
-  const stillConnected = session?.sid ? await touchDevice(account.id, session.sid) : false;
-  if (!stillConnected) {
-    return NextResponse.json(
-      { ok: false, error: 'Esta tela foi desconectada. O limite de telas da conta foi atingido.' },
-      { status: 401, headers: { 'Cache-Control': 'no-store' } }
-    );
+  try {
+    const session = await verifySession(cookies().get(SESSION_COOKIE)?.value);
+    const stillConnected = session?.sid ? await touchDevice(account.id, session.sid) : false;
+    if (!stillConnected) {
+      return NextResponse.json(
+        { ok: false, error: 'Esta tela foi desconectada. O limite de telas da conta foi atingido.' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+  } catch (e) {
+    const message = e instanceof Error ? e.message : '';
+    if (/armazenamento|kv|persist|salvar/i.test(message)) {
+      return NextResponse.json({ ok: false, error: message }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+    throw e;
   }
 
   const parsed = schema.safeParse(await req.json().catch(() => null));

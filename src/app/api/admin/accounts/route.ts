@@ -18,12 +18,16 @@ export async function GET() {
   }
   const accounts = await listAccounts();
   const data = accounts.map((a) => {
-    const expired = new Date(a.expiresAt).getTime() <= Date.now();
     const now = Date.now();
-    const windowMs = 2 * 60 * 1000;
-    const devices = (a.devices || []).filter((d) => now - d.lastSeen <= windowMs);
+    const parseEnd = (v?: string | null) => {
+      if (!v) return NaN;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [y,m,d]=v.split('-').map(Number); return new Date(y,(m||1)-1,d||1,23,59,59,999).getTime(); }
+      const t = Date.parse(v); return Number.isFinite(t) ? t : NaN;
+    };
+    const expiresMs = parseEnd(a.expiresAt);
+    const expired = !Number.isFinite(expiresMs) || expiresMs <= now;
     const trial = Boolean(a.trial);
-    const trialEndMs = a.trialEndsAt ? Date.parse(a.trialEndsAt) : NaN;
+    const trialEndMs = parseEnd(a.trialEndsAt || null);
     const trialActive = trial && Number.isFinite(trialEndMs) && trialEndMs > now;
     const trialExpired = trial && (!Number.isFinite(trialEndMs) || trialEndMs <= now);
     const endsAt = trial && Number.isFinite(trialEndMs) ? a.trialEndsAt! : a.expiresAt;
@@ -35,7 +39,7 @@ export async function GET() {
       disabled: a.disabled,
       expired,
       screens: Math.max(1, a.screens || 1),
-      onlineScreens: devices.length,
+      onlineScreens: a.devicesCount || 0,
       trial,
       trialEndsAt: a.trialEndsAt || null,
       trialExpired,
