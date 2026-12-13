@@ -18,9 +18,12 @@ interface Props {
   onLoad?: () => void;
 }
 
-// Opcional: bloqueia pop-ups do player com sandbox. A doc da API avisa que, com sandbox,
-// o conteúdo pode não abrir. Por isso o padrão é desligado.
-const BLOCK_POPUPS = process.env.NEXT_PUBLIC_BLOCK_PLAYER_POPUPS === 'true';
+// Sandbox do player: bloqueia pop-ups, anúncios em nova aba e redirecionamentos da página.
+// Sem allow-popups e allow-top-navigation, o player não consegue abrir nada fora do quadro.
+// Para desligar em emergência: NEXT_PUBLIC_PLAYER_SANDBOX=off.
+const SANDBOX_OFF = process.env.NEXT_PUBLIC_PLAYER_SANDBOX === 'off';
+const SANDBOX =
+  'allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock';
 
 export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, title, options, className, onLoad }: Props) {
   const [src, setSrc] = useState("");
@@ -149,7 +152,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
             title={title || 'Player'}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
-            sandbox={BLOCK_POPUPS ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
+            sandbox={SANDBOX_OFF ? undefined : SANDBOX}
             referrerPolicy="origin"
             onLoad={() => { setLoading(false); onLoad?.(); }}
             onError={() => { setLoading(false); setError(true); }}
