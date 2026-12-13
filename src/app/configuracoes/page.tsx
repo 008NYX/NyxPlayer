@@ -155,20 +155,8 @@ export default function ConfigPage() {
             <h2 className="font-semibold text-lg flex items-center gap-2"><MonitorPlay size={18} className="text-brand-light" />Player</h2>
             <button onClick={reset} className="text-xs text-text-muted hover:text-white underline">Restaurar padrão</button>
           </div>
-          <p className="text-sm text-text-muted mb-5">Opções aplicadas aos embeds da SuperFlix (conforme documentação oficial).</p>
+          <p className="text-sm text-text-muted mb-5">O player já começa com som ligado, sem legenda, e volta de onde você parou.</p>
           <div className="space-y-4">
-            <label className="flex items-center justify-between gap-4 py-2 border-b border-white/5">
-              <div><p className="text-sm font-medium">Ocultar lista de episódios (#noEpList)</p><p className="text-xs text-text-muted">Remove a lista lateral dentro do player.</p></div>
-              <input type="checkbox" checked={!!p.noEpList} onChange={e => update("noEpList", e.target.checked)} className="w-5 h-5 accent-[#e50914]" />
-            </label>
-            <label className="flex items-center justify-between gap-4 py-2 border-b border-white/5">
-              <div><p className="text-sm font-medium">Ocultar botão de link (#noLink)</p><p className="text-xs text-text-muted">Remove o botão de link externo do player.</p></div>
-              <input type="checkbox" checked={!!p.noLink} onChange={e => update("noLink", e.target.checked)} className="w-5 h-5 accent-[#e50914]" />
-            </label>
-            <label className="flex items-center justify-between gap-4 py-2 border-b border-white/5">
-              <div><p className="text-sm font-medium">Fundo transparente (#transparent)</p><p className="text-xs text-text-muted">Útil para sobreposições; pode variar conforme o player.</p></div>
-              <input type="checkbox" checked={!!p.transparent} onChange={e => update("transparent", e.target.checked)} className="w-5 h-5 accent-[#e50914]" />
-            </label>
             <div className="py-2">
               <div className="flex items-center justify-between gap-4 mb-2">
                 <div><p className="text-sm font-medium flex items-center gap-2"><Palette size={14} />Cor de destaque (#color)</p><p className="text-xs text-text-muted">Cor personalizada do player (sem #). Deixe vazio para padrão.</p></div>

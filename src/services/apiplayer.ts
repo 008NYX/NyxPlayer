@@ -17,9 +17,12 @@ export function buildApiPlayerUrl(
       : `/embed/tv/${encodeURIComponent(id)}/${Math.max(1, season || 1)}/${Math.max(1, episode || 1)}`;
 
   const q = new URLSearchParams();
-  // Interface e legendas em portugues.
-  q.set('lang', 'pt');
+  // Comeca sozinho, com som ligado (sem muted).
   q.set('autoplay', '1');
+  // Volta exatamente de onde parou (o player guarda a posicao).
+  q.set('resume', 'auto');
+  // Sem legenda: o audio fica como vem na fonte.
+  q.set('sub', 'off');
   // Reaproveita a cor de destaque escolhida em Configuracoes.
   if (options?.color) q.set('color', options.color);
 

@@ -60,7 +60,7 @@ export function CalendarioClient() {
       <div className="mb-6">
         <p className="text-brand-light text-sm font-semibold tracking-wider uppercase mb-2 flex items-center gap-2"><CalendarDays size={16} />Programação</p>
         <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">Calendário de lançamentos</h1>
-        <p className="text-text-muted mt-2 max-w-2xl">Acompanhe episódios lançados recentemente e previstos. Dados fornecidos pela SuperFlix.</p>
+        <p className="text-text-muted mt-2 max-w-2xl">Acompanhe episódios lançados recentemente e os próximos lançamentos.</p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">

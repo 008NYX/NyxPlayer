@@ -99,7 +99,7 @@ export function EventosClient() {
       <div className="mb-6">
         <p className="text-brand-light text-sm font-semibold tracking-wider uppercase mb-2 flex items-center gap-2"><Radio size={16} />Ao vivo & agenda</p>
         <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">Eventos esportivos</h1>
-        <p className="text-text-muted mt-2 max-w-2xl">Acompanhe eventos esportivos disponíveis na SuperFlix. Use a busca para encontrar times ou competições.</p>
+        <p className="text-text-muted mt-2 max-w-2xl">Acompanhe os eventos esportivos disponíveis. Use a busca para encontrar times ou competições.</p>
       </div>
 
       {player && (

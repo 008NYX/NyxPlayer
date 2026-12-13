@@ -74,7 +74,7 @@ export function GuiaClient() {
       <div className="mb-6">
         <p className="text-brand-light text-sm font-semibold tracking-wider uppercase mb-2 flex items-center gap-2"><CalendarClock size={16}/>Programação de TV</p>
         <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">Guia de programação</h1>
-        <p className="text-text-muted mt-2 max-w-2xl">Veja o que está passando e o que vem a seguir nos canais. Dados XMLTV atualizados pela SuperFlix.</p>
+        <p className="text-text-muted mt-2 max-w-2xl">Veja o que está passando e o que vem a seguir nos canais. Grade atualizada durante o dia.</p>
       </div>
 
       {error && <div className="bg-red-950/30 border border-red-500/20 text-red-200 rounded-xl p-4 mb-6">{error}</div>}

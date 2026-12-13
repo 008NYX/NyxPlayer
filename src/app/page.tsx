@@ -266,7 +266,7 @@ export default function Landing() {
             <span className="font-semibold text-white">Nyx<span className="text-brand-light">Player</span></span>
           </div>
           <p className="text-xs text-text-dim text-center">
-            Contato: {contact.whatsappDisplay} · Este site não hospeda conteúdo; os players vêm da API pública documentada.
+            Contato: {contact.whatsappDisplay}
           </p>
           <Link href="/login" className="hover:text-white transition">Área do assinante</Link>
         </div>

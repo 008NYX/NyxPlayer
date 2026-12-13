@@ -121,7 +121,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
           <div>
             <p className="eyebrow mb-2 text-brand-light">Player</p>
             <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-white md:text-2xl">{showPlayer ? (isSeries ? `T${seasonNum} · E${episodeNum}` : "Reproduzindo") : "Pronto para assistir"}</h2>
-            <p className="text-sm text-text-muted mt-1">{isSeries ? "Selecione uma temporada e episódio abaixo." : "O player carrega a fonte oficial da SuperFlixAPI."}</p>
+            <p className="text-sm text-text-muted mt-1">{isSeries ? "Selecione uma temporada e episódio abaixo." : "Toque em assistir para começar."}</p>
           </div>
         </div>
         {!authenticated ? (
@@ -145,7 +145,6 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
             <button onClick={() => play()} className="btn-primary mt-6 mx-auto"><Play size={18} className="fill-white" /> Assistir</button>
           </div>
         )}
-        <p className="text-[11px] text-text-dim mt-3">Player incorporado via {process.env.NEXT_PUBLIC_PLAYER_NAME || 'SuperFlixAPI'}. Disponibilidade e idioma dependem da fonte.</p>
       </section>
 
       {/* Episodes */}
@@ -193,7 +192,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
           ) : (
             <div className="surface p-8 text-center text-text-muted">
               <p>Não foi possível carregar os episódios desta temporada pelo TMDB.</p>
-              <p className="text-sm text-text-dim mt-1">Você ainda pode usar o player acima: o SuperFlixAPI disponibiliza o seletor interno de episódios.</p>
+              <p className="text-sm text-text-dim mt-1">Você ainda pode assistir pelo player acima.</p>
             </div>
           )}
         </section>
