@@ -104,9 +104,11 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
               <p className="mt-5 text-sm md:text-base text-[#d7dbe3] leading-relaxed max-w-xl">{overview}</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button onClick={() => play()} className="btn-primary"><Play size={18} className="fill-white" /> {authenticated ? (isSeries ? "Assistir agora" : "Assistir") : "Entrar para assistir"}</button>
-                <button onClick={() => toggle({ id, kind, title, poster: data?.poster_path || undefined, backdrop: data?.backdrop_path || undefined })} className="btn-ghost">
-                  {inList ? <><Check size={18} className="text-emerald-400" /> Na minha lista</> : <><Plus size={18} /> Minha lista</>}
-                </button>
+                {authenticated && (
+                  <button onClick={() => toggle({ id, kind, title, poster: data?.poster_path || undefined, backdrop: data?.backdrop_path || undefined })} className="btn-ghost">
+                    {inList ? <><Check size={18} className="text-emerald-400" /> Na minha lista</> : <><Plus size={18} /> Minha lista</>}
+                  </button>
+                )}
               </div>
             </div>
           </div>

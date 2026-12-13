@@ -24,8 +24,15 @@ export default function ConfigPage() {
     endsAt?: string | null;
   } | null>(null);
   const [lite, setLiteState] = useState(false);
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => { setLiteState(isLite()); }, []);
+
+  // Relógio do teste grátis: atualiza o tempo restante a cada 30 segundos.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -50,6 +57,20 @@ export default function ConfigPage() {
   function update<K extends keyof PlayerOptions>(k: K, v: PlayerOptions[K]) { patchPlayer({ [k]: v }); }
   const p = settings.player;
 
+  const trialEndsMs = me?.endsAt ? new Date(me.endsAt).getTime() : NaN;
+  const trialLeft = Number.isFinite(trialEndsMs) ? trialEndsMs - now : null;
+
+  function remainingLabel(ms: number): string {
+    if (ms <= 0) return "Seu teste grátis terminou.";
+    const totalMinutes = Math.ceil(ms / 60000);
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    if (days > 0) return `Faltam ${days} dia${days > 1 ? "s" : ""} e ${hours}h de teste grátis.`;
+    if (hours > 0) return `Faltam ${hours}h ${minutes}min de teste grátis.`;
+    return `Faltam ${minutes}min de teste grátis.`;
+  }
+
   return (
     <div className="pt-24 pb-12 container-app max-w-4xl">
       <p className="text-brand-light text-sm font-semibold tracking-wider uppercase mb-2 flex items-center gap-2"><Settings size={16} />Preferências</p>
@@ -62,22 +83,25 @@ export default function ConfigPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium flex items-center gap-2">
-                {me ? me.username : "—"}
+                {me ? me.username : "Nenhuma conta conectada"}
                 {me?.trial && (
                   <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-400/10 text-amber-300 border border-amber-300/25">Teste grátis</span>
                 )}
               </p>
               <p className="text-xs text-text-muted mt-1">
-                {me?.trial
-                  ? me.trialExpired && me.endsAt
-                    ? `Seu teste grátis terminou em ${new Date(me.endsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
-                    : me.endsAt
-                      ? `Teste válido até ${new Date(me.endsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
-                      : "Teste grátis ativo."
-                  : me?.expiresAt
-                    ? `Acesso válido até ${me.expiresAt.split("-").reverse().join("/")}.`
-                    : "Sessão ativa neste navegador."}
+                {!me
+                  ? "Entre na sua conta para ver os dados do acesso."
+                  : me.trial
+                    ? trialLeft === null
+                      ? "Teste grátis ativo."
+                      : remainingLabel(trialLeft)
+                    : me.expiresAt
+                      ? `Acesso válido até ${me.expiresAt.split("T")[0].split("-").reverse().join("/")}.`
+                      : "Sessão ativa neste navegador."}
               </p>
+              {!me && (
+                <Link href="/login" className="inline-flex mt-3 px-3 py-2 rounded-lg text-sm border border-white/10 text-text-muted hover:text-white hover:bg-white/5">Entrar na conta</Link>
+              )}
             </div>
             <button onClick={logout} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-text-muted hover:text-white hover:bg-white/5 border border-white/10">
               <LogOut size={15} /> Sair da conta
