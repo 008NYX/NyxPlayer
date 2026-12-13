@@ -158,7 +158,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         ) : null}
       </div>
       <div className="flex items-center justify-between gap-3 text-xs text-text-muted">
-        <p className="truncate">Reprodução via SuperFlixAPI {season && episode ? `· T${season} E${episode}` : ''}</p>
+        <p className="truncate">Reprodução via {process.env.NEXT_PUBLIC_PLAYER_NAME || 'SuperFlixAPI'}{type === 'serie' && season && episode ? ` · T${season} E${episode}` : ''}</p>
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={reload} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><RefreshCw size={13}/> Recarregar</button>
           <button onClick={fullscreen} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><Maximize size={13}/> Tela cheia</button>

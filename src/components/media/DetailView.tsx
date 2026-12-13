@@ -145,7 +145,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
             <button onClick={() => play()} className="btn-primary mt-6 mx-auto"><Play size={18} className="fill-white" /> Assistir</button>
           </div>
         )}
-        <p className="text-[11px] text-text-dim mt-3">Player incorporado via SuperFlixAPI (fonte documental). Disponibilidade e idioma dependem da fonte.</p>
+        <p className="text-[11px] text-text-dim mt-3">Player incorporado via {process.env.NEXT_PUBLIC_PLAYER_NAME || 'SuperFlixAPI'}. Disponibilidade e idioma dependem da fonte.</p>
       </section>
 
       {/* Episodes */}

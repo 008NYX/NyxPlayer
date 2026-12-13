@@ -4,6 +4,7 @@
 
 import * as sf from './superflix';
 import * as sb from './streambetter';
+import * as ap from './apiplayer';
 import { parseXmltv } from '@/lib/xmltv';
 import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
 
@@ -11,6 +12,11 @@ export const PROVIDER: 'superflix' | 'streambetter' =
   (process.env.CONTENT_PROVIDER || 'superflix').toLowerCase() === 'streambetter' ? 'streambetter' : 'superflix';
 
 export const isStreambetter = PROVIDER === 'streambetter';
+
+// Player separado do catalogo: o catálogo segue no SuperFlix, mas o vídeo pode
+// sair do APIPlayer. Troque com PLAYER_PROVIDER=apiplayer no ambiente.
+export const PLAYER_PROVIDER: 'superflix' | 'apiplayer' =
+  (process.env.PLAYER_PROVIDER || 'superflix').toLowerCase() === 'apiplayer' ? 'apiplayer' : 'superflix';
 
 export interface GuideChannel { id: string; name: string; icon?: string }
 export interface GuideProgramme { channel: string; start: string; stop?: string; title: string; desc?: string; category?: string; icon?: string }
@@ -88,5 +94,7 @@ export function buildPlayerUrl(
 ): string {
   return isStreambetter
     ? sb.buildSBPlayerUrl(kind, id, season, episode)
-    : sf.buildPlayerUrl(kind, id, season, episode, options);
+    : PLAYER_PROVIDER === 'apiplayer'
+      ? ap.buildApiPlayerUrl(kind, id, season, episode, options)
+      : sf.buildPlayerUrl(kind, id, season, episode, options);
 }
