@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/layout/Providers";
 import { Header } from "@/components/layout/Header";
@@ -8,6 +8,7 @@ import { HideOn } from "@/components/layout/HideOn";
 import { site } from "@/config/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["500", "600", "700", "800"] });
 
 export const metadata: Metadata = {
   title: { default: `${site.name} — ${site.tagline}`, template: `%s | ${site.name}` },
@@ -29,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{__html:`(function(){try{var t=localStorage.getItem('nyx-theme');if(t==='light'){document.documentElement.classList.add('light');document.documentElement.classList.remove('dark');}if(localStorage.getItem('nyx-lite')==='1'){document.documentElement.classList.add('lite');}}catch(e){}})();`}} />
       </head>
-      <body className={`${inter.variable} antialiased`}>
+      <body className={`${inter.variable} ${manrope.variable} antialiased`}>
         <Providers>
           <div className="min-h-screen flex flex-col">
             <HideOn paths={["/", "/login"]}>

@@ -3,13 +3,14 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0b0d12;
-  --bg-soft: #12151c;
-  --bg-card: #181c26;
-  --text: #f5f6f8;
-  --muted: #9aa3b2;
+  --bg: #08090e;
+  --bg-soft: #0d0f16;
+  --bg-card: #14171f;
+  --text: #f6f7f9;
+  --muted: #98a1b2;
   --brand: #e50945;
-  --line: rgba(255,255,255,0.08);
+  --line: rgba(255,255,255,0.07);
+  --radius: 20px;
 }
 
 * { box-sizing: border-box; }
@@ -28,11 +29,11 @@ body::before {
   content: '';
   position: fixed; inset: -25%; z-index: -2;
   background:
-    radial-gradient(42% 42% at 12% 8%, rgba(229,9,69,0.22), transparent 62%),
-    radial-gradient(38% 38% at 88% 4%, rgba(139,27,214,0.20), transparent 62%),
-    radial-gradient(45% 45% at 65% 92%, rgba(255,45,98,0.13), transparent 62%),
-    linear-gradient(180deg, #0b0d12 0%, #08090d 100%);
-  animation: aurora 30s ease-in-out infinite alternate;
+    radial-gradient(40% 40% at 10% 4%, rgba(229,9,69,0.16), transparent 64%),
+    radial-gradient(36% 36% at 92% 0%, rgba(124,58,237,0.14), transparent 64%),
+    radial-gradient(50% 50% at 55% 96%, rgba(255,61,110,0.07), transparent 66%),
+    linear-gradient(180deg, #08090e 0%, #06070b 100%);
+  animation: aurora 36s ease-in-out infinite alternate;
   pointer-events: none;
   will-change: transform;
 }
@@ -65,14 +66,19 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
 
 @layer components {
   .container-app { @apply mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8; }
-  .section-title { @apply text-xl sm:text-2xl font-semibold tracking-tight text-white; }
+  .section-title { @apply font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] text-white; }
   .muted { @apply text-text-muted; }
 
+  /* blocos e rótulos padrão */
+  .section { @apply py-8 md:py-10; }
+  .eyebrow { @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-text-dim; }
+  .hairline { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent); }
+
   /* botões com brilho que passa no hover */
-  .btn { @apply relative inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-300 ease-smooth disabled:opacity-50 disabled:pointer-events-none; }
+  .btn { @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold tracking-[-0.01em] transition-all duration-300 ease-smooth disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg; }
   .btn-primary {
     @apply btn text-white shadow-glow overflow-hidden;
-    background-image: linear-gradient(135deg, #ff2d62 0%, #e50945 48%, #b80a4a 100%);
+    background-image: linear-gradient(135deg, #ff4d78 0%, #e50945 52%, #b30a43 100%);
   }
   .btn-primary:hover { @apply -translate-y-0.5 shadow-ring; filter: saturate(1.15); }
   .btn-primary:active { @apply translate-y-0 scale-[.98]; }
@@ -83,21 +89,21 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
   }
   .btn-primary:hover::after { transform: translateX(120%); }
 
-  .btn-ghost { @apply btn bg-white/5 text-white border border-line backdrop-blur-md; }
+  .btn-ghost { @apply btn bg-white/[0.06] text-white border border-white/10 backdrop-blur-md; }
   .btn-ghost:hover { @apply bg-white/10 -translate-y-0.5 border-white/20; }
   .btn-ghost:active { @apply translate-y-0 scale-[.98]; }
 
   .btn-icon { @apply inline-flex items-center justify-center rounded-full w-10 h-10 bg-white/5 hover:bg-white/15 border border-line transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20; }
 
-  .chip { @apply inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-medium bg-white/5 text-text-muted border border-line hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300 cursor-pointer; }
+  .chip { @apply inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-medium bg-white/[0.05] text-text-muted border border-white/[0.08] hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300 cursor-pointer; }
   .chip-active { @apply bg-brand/20 text-brand-light border-brand/50 shadow-[0_0_20px_-6px_rgba(229,9,69,0.7)]; }
 
   /* cartões de vidro */
   .surface {
-    @apply bg-bg-card/70 border border-line rounded-2xl backdrop-blur-xl transition-all duration-300;
-    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 10px 30px -18px rgba(0,0,0,0.8);
+    @apply bg-bg-card/60 border border-white/[0.07] rounded-[20px] backdrop-blur-xl transition-all duration-300;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 26px 50px -34px rgba(0,0,0,0.95);
   }
-  .glass { @apply bg-white/[0.045] border border-white/10 backdrop-blur-xl rounded-2xl; }
+  .glass { @apply bg-white/[0.045] border border-white/10 backdrop-blur-xl rounded-[20px]; }
 
   .skeleton { @apply relative overflow-hidden bg-white/5 rounded-md; }
   .skeleton::after { content:''; @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer; }
@@ -160,6 +166,29 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
 /* carrossel */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.carousel-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+/* moldura de pôster premium */
+.poster-frame {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 40px 80px -40px rgba(0,0,0,1), 0 0 0 1px rgba(255,255,255,0.08), 0 0 60px -20px rgba(229,9,69,0.25);
+}
+.poster-frame::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255,255,255,0.14), transparent 38%);
+  mix-blend-mode: overlay;
+}
+
+/* foco visível consistente */
+:where(a, button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid rgba(255,61,110,0.6);
+  outline-offset: 2px;
+}
 
 /* player */
 .player-wrap, .player-shell { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
@@ -167,6 +196,7 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
 
 /* Tema claro */
 :root.light { --bg:#f4f5f8; --bg-soft:#ffffff; --bg-card:#ffffff; --text:#14161b; --muted:#5c6575; --line:rgba(0,0,0,0.1); }
+:root.light .poster-frame { box-shadow: 0 30px 60px -30px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,0,0,0.08); }
 :root.light body::before {
   background:
     radial-gradient(42% 42% at 12% 8%, rgba(229,9,69,0.10), transparent 62%),

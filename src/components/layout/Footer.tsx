@@ -4,47 +4,60 @@ import { isStreambetter } from "@/services/content";
 
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-[#080a0f] mt-16">
-      <div className="container-app py-10 grid gap-8 md:grid-cols-4">
-        <div className="md:col-span-2">
-          <div className="flex items-center gap-2 mb-3">
+    <footer className="relative mt-20 border-t border-white/[0.07] bg-[#06070b]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+      <div className="container-app py-14 grid gap-10 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <div className="flex items-center gap-2.5 mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="w-8 h-8 rounded-lg" />
-            <span className="text-lg font-bold text-white">Nyx<span className="text-brand-light">Player</span></span>
+            <img src="/favicon.svg" alt="NyxPlayer" width={34} height={34} className="w-[34px] h-[34px] rounded-[11px]" />
+            <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-white">Nyx<span className="text-brand-light">Player</span></span>
           </div>
-          <p className="text-sm text-text-muted max-w-md leading-relaxed">{site.description}</p>
-          <p className="text-xs text-text-dim mt-4">Integração com SuperFlixAPI. Este projeto não hospeda conteúdo; os players são fornecidos pela API pública documentada.</p>
+          <p className="max-w-sm text-[13px] leading-relaxed text-text-muted">{site.description}</p>
+          <p className="mt-4 max-w-sm text-[11px] leading-relaxed text-text-dim">
+            Integração com SuperFlixAPI. Este projeto não hospeda conteúdo; os players são fornecidos pela API pública documentada.
+          </p>
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px] text-text-muted">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            </span>
+            Sistemas operacionais
+          </div>
         </div>
-        <div>
-          <h4 className="text-sm font-semibold text-white mb-3">Navegação</h4>
-          <ul className="space-y-2 text-sm text-text-muted">
-            {site.nav.map(n => <li key={n.href}><Link href={n.href} className="hover:text-white transition">{n.label}</Link></li>)}
+
+        <div className="md:col-span-3">
+          <h4 className="eyebrow mb-4">Navegação</h4>
+          <ul className="space-y-2.5 text-[13px] text-text-muted">
+            {site.nav.map(n => <li key={n.href}><Link href={n.href} className="transition-colors hover:text-white">{n.label}</Link></li>)}
           </ul>
         </div>
-        <div>
-          <h4 className="text-sm font-semibold text-white mb-3">Recursos</h4>
-          <ul className="space-y-2 text-sm text-text-muted">
-            <li><Link href="/calendario" className="hover:text-white transition">Calendário</Link></li>
-            <li><Link href="/guia" className="hover:text-white transition">Guia de programação</Link></li>
-            <li><Link href="/filmes" className="hover:text-white transition">Busca</Link></li>
-            <li><Link href="/configuracoes" className="hover:text-white transition">Configurações</Link></li>
+
+        <div className="md:col-span-4">
+          <h4 className="eyebrow mb-4">Recursos</h4>
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-text-muted">
+            <li><Link href="/calendario" className="transition-colors hover:text-white">Calendário</Link></li>
+            <li><Link href="/guia" className="transition-colors hover:text-white">Guia de programação</Link></li>
+            <li><Link href="/filmes" className="transition-colors hover:text-white">Busca</Link></li>
+            <li><Link href="/configuracoes" className="transition-colors hover:text-white">Configurações</Link></li>
             <li>
               <a
                 href={isStreambetter ? 'https://streambetter.me/docs' : 'https://superflixapi.boats/doc'}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="hover:text-white transition"
+                className="transition-colors hover:text-white"
               >
-                Documenta\u00e7\u00e3o API
+                Documentação API
               </a>
             </li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-line">
-        <div className="container-app py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-text-dim">
+
+      <div className="border-t border-white/[0.06]">
+        <div className="container-app flex flex-col gap-2 py-5 text-[11px] text-text-dim sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} {site.name}. Projeto de demonstração full-stack.</span>
-          <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"/>Conteúdo via SuperFlixAPI</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-brand" />Conteúdo via SuperFlixAPI</span>
         </div>
       </div>
     </footer>

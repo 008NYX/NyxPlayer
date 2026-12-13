@@ -37,10 +37,11 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="surface p-6 space-y-4 animate-popIn">
+    <form onSubmit={submit} className="surface p-7 space-y-5 animate-popIn">
       <div>
-        <h1 className="text-lg font-bold text-white">Entrar na sua conta</h1>
-        <p className="text-sm text-text-muted mt-1">Use o usuário e a senha criados pelo administrador.</p>
+        <p className="eyebrow mb-2 text-brand-light"><span className="h-px w-7 bg-brand-gradient" />Acesso</p>
+        <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-white">Entrar na sua conta</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-text-muted">Use o usuário e a senha criados pelo administrador.</p>
       </div>
 
       <label className="block">
@@ -51,7 +52,7 @@ function LoginForm() {
           autoComplete="username"
           autoFocus
           required
-          className="mt-1 w-full h-10 px-3 rounded-lg bg-white/5 border border-line text-sm text-white outline-none focus:border-brand/60"
+          className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-white outline-none transition focus:border-brand/50 focus:bg-white/[0.06]"
         />
       </label>
 
@@ -63,7 +64,7 @@ function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
           required
-          className="mt-1 w-full h-10 px-3 rounded-lg bg-white/5 border border-line text-sm text-white outline-none focus:border-brand/60"
+          className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-white outline-none transition focus:border-brand/50 focus:bg-white/[0.06]"
         />
       </label>
 
@@ -73,7 +74,7 @@ function LoginForm() {
         </p>
       )}
 
-      <button type="submit" disabled={loading} className="btn-primary w-full justify-center">
+      <button type="submit" disabled={loading} className="btn-primary h-11 w-full justify-center">
         {loading ? <Loader2 size={16} className="animate-spin" /> : <LogIn size={16} />}
         {loading ? "Entrando..." : "Entrar"}
       </button>
@@ -85,12 +86,13 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm">
-        <div className="flex items-center justify-center gap-2 mb-6 animate-fadeUp">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-16">
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]" />
+      <div className="relative w-full max-w-sm">
+        <div className="mb-7 flex items-center justify-center gap-2.5 animate-fadeUp">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/favicon.svg" alt="NyxPlayer" width={36} height={36} className="w-9 h-9 rounded-xl shadow-glow" />
-          <span className="text-xl font-bold text-white">Nyx<span className="text-brand-light">Player</span></span>
+          <img src="/favicon.svg" alt="NyxPlayer" width={40} height={40} className="h-10 w-10 rounded-xl shadow-glow" />
+          <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-white">Nyx<span className="text-brand-light">Player</span></span>
         </div>
         <Suspense fallback={<div className="surface p-6 text-sm text-text-muted">Carregando…</div>}>
           <LoginForm />

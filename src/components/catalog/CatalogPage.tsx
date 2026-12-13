@@ -84,22 +84,22 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
   }, [slice.map(x=>x).join(','), kind]);
 
   return (
-    <div className="container-app pt-24 pb-16">
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-brand-light text-xs font-semibold uppercase tracking-[0.2em] mb-2">Catálogo</p>
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-white">{title}</h1>
-          <p className="text-text-muted mt-2 max-w-2xl">{subtitle}</p>
+    <div className="container-app pt-28 pb-20">
+      <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-2xl">
+          <p className="eyebrow mb-3 text-brand-light"><span className="h-px w-8 bg-brand-gradient" />Catálogo</p>
+          <h1 className="font-display text-4xl font-extrabold tracking-[-0.035em] text-white md:text-5xl">{title}</h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-text-muted">{subtitle}</p>
         </div>
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <div className="relative flex-1 md:w-72">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-            <input value={q} onChange={e => { setQ(e.target.value); setVisible(PAGE); }} placeholder="Filtrar por nome..." className="w-full h-10 pl-9 pr-3 rounded-lg bg-white/5 border border-line text-sm text-white placeholder:text-text-muted/70 outline-none focus:border-brand/60" />
+        <div className="flex w-full items-center gap-2 md:w-auto">
+          <div className="relative flex-1 md:w-80">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-dim" />
+            <input value={q} onChange={e => { setQ(e.target.value); setVisible(PAGE); }} placeholder="Filtrar por nome…" className="h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] pl-10 pr-3 text-sm text-white placeholder:text-text-dim outline-none transition focus:border-brand/50 focus:bg-white/[0.06]" />
           </div>
         </div>
       </div>
 
-      <div className="mb-6 rounded-2xl border border-line/70 bg-surface/40 p-3 md:p-4">
+      <div className="mb-8 rounded-[20px] border border-white/[0.07] bg-bg-card/50 p-3 backdrop-blur-xl md:p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2 text-sm text-white">
             <SlidersHorizontal size={15} className="text-brand-light" />
@@ -142,7 +142,10 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
         </div>
       ) : (
         <>
-          <p className="text-xs text-text-muted mb-4">{filtered.length} título{filtered.length !== 1 ? 's' : ''}{genre ? ` em "${genres.find(g=>g.slug===genre)?.name || genre}"` : ''}</p>
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <p className="text-xs text-text-muted">{filtered.length} título{filtered.length !== 1 ? 's' : ''}{genre ? ` em "${genres.find(g=>g.slug===genre)?.name || genre}"` : ''}</p>
+            <span className="hidden text-[11px] text-text-dim sm:inline">Ordenado por relevância</span>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">
             {slice.map(id => {
               const d = details[id];

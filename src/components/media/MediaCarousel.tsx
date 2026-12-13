@@ -12,22 +12,24 @@ export function MediaCarousel({ title, subtitle, children, className, action }: 
     el.scrollBy({ left: dir * Math.round(el.clientWidth * 0.75), behavior: 'smooth' });
   };
   return (
-    <section className={cn(title ? "py-5" : "", className)}>
+    <section className={cn(title ? "py-2" : "", className)}>
       {(title || action) && (
-        <div className="container-app flex items-end justify-between gap-4 mb-4">
+        <div className="container-app flex items-end justify-between gap-4 mb-5">
           <div>
-            {title && <h2 className="section-title">{title}</h2>}
-            {subtitle && <p className="text-sm text-text-muted mt-1">{subtitle}</p>}
+            {title && <h2 className="font-display text-[22px] sm:text-2xl font-bold tracking-[-0.025em] text-white">{title}</h2>}
+            {subtitle && <p className="text-[13px] text-text-muted mt-1">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {action}
-            <button onClick={() => scroll(-1)} className="btn-icon hidden sm:inline-flex" aria-label="Anterior"><ChevronLeft size={18}/></button>
-            <button onClick={() => scroll(1)} className="btn-icon hidden sm:inline-flex" aria-label="Próximo"><ChevronRight size={18}/></button>
+            <button onClick={() => scroll(-1)} className="btn-icon" aria-label="Anterior"><ChevronLeft size={17}/></button>
+            <button onClick={() => scroll(1)} className="btn-icon" aria-label="Próximo"><ChevronRight size={17}/></button>
           </div>
         </div>
       )}
-      <div ref={ref} className="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth px-4 sm:px-6 lg:px-8 snap-x snap-mandatory pb-2">
-        {children}
+      <div className="relative">
+        <div ref={ref} className="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth px-4 sm:px-6 lg:px-8 snap-x snap-mandatory pb-2 carousel-mask">
+          {children}
+        </div>
       </div>
     </section>
   );

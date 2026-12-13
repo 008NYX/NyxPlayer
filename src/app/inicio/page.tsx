@@ -35,9 +35,17 @@ async function enrich(kind: "filme" | "serie" | "anime" | "dorama", ids: string[
 
 function SectionHead({ title, href, icon }: { title: string; href?: string; icon?: React.ReactNode }) {
   return (
-    <div className="container-app flex items-end justify-between mb-4">
-      <h2 className="text-xl md:text-2xl font-extrabold tracking-tight flex items-center gap-2">{icon}{title}</h2>
-      {href && <Link href={href} className="text-sm text-text-muted hover:text-white inline-flex items-center gap-1 transition">Ver tudo <ChevronRight size={16} /></Link>}
+    <div className="container-app mb-5 flex items-center justify-between gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-brand-light">{icon}</span>
+        <h2 className="font-display text-[21px] font-bold leading-tight tracking-[-0.025em] text-white sm:text-2xl">{title}</h2>
+        <span className="ml-1 hidden h-px min-w-6 flex-1 bg-gradient-to-r from-white/15 to-transparent sm:block" />
+      </div>
+      {href && (
+        <Link href={href} className="group chip shrink-0 !py-2">
+          Ver tudo <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      )}
     </div>
   );
 }
@@ -150,8 +158,8 @@ export default function InicioPage() {
       {loading && !hero ? <HeroSkeleton /> : hero ? <HeroBanner item={hero} /> : null}
 
       {continueCards.length > 0 && (
-        <section className="py-6">
-          <SectionHead title="Continuar assistindo" icon={<Play size={20} className="text-brand" />} />
+        <section className="section">
+          <SectionHead title="Continuar assistindo" icon={<Play size={18} className="fill-brand-light/20" />} />
           <MediaCarousel>
             {continueCards.map((h) => (
               <CarouselItem key={h.key}>
@@ -162,40 +170,40 @@ export default function InicioPage() {
         </section>
       )}
 
-      <section className="py-6">
-        <SectionHead title="Filmes em destaque" href="/filmes" icon={<span className="w-1.5 h-6 bg-brand rounded-full inline-block" />} />
+      <section className="section">
+        <SectionHead title="Filmes em destaque" href="/filmes" icon={<span className="h-2 w-2 rounded-full bg-brand shadow-[0_0_12px_rgba(229,9,69,0.9)]" />} />
         {loading && movies.length === 0 ? <RowSkeleton /> : (
           <MediaCarousel>{movies.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="filme" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
-      <section className="py-6 bg-surface/30 border-y border-line/60">
-        <SectionHead title="Séries em destaque" href="/series" icon={<span className="w-1.5 h-6 bg-sky-400 rounded-full inline-block" />} />
+      <section className="section border-y border-white/[0.05] bg-white/[0.012]">
+        <SectionHead title="Séries em destaque" href="/series" icon={<span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.8)]" />} />
         {loading && series.length === 0 ? <RowSkeleton /> : (
           <MediaCarousel>{series.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="serie" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
-      <section className="py-6">
-        <SectionHead title="Animes em destaque" href="/animes" icon={<span className="w-1.5 h-6 bg-pink-400 rounded-full inline-block" />} />
+      <section className="section">
+        <SectionHead title="Animes em destaque" href="/animes" icon={<span className="h-2 w-2 rounded-full bg-pink-400 shadow-[0_0_12px_rgba(244,114,182,0.8)]" />} />
         {loading && animes.length === 0 ? <RowSkeleton /> : (
           <MediaCarousel>{animes.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="anime" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
-      <section className="py-6">
-        <SectionHead title="Doramas em destaque" href="/doramas" icon={<span className="w-1.5 h-6 bg-amber-400 rounded-full inline-block" />} />
+      <section className="section">
+        <SectionHead title="Doramas em destaque" href="/doramas" icon={<span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.8)]" />} />
         {loading && doramas.length === 0 ? <RowSkeleton /> : (
           <MediaCarousel>{doramas.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="dorama" /></CarouselItem>)}</MediaCarousel>
         )}
       </section>
 
-      <section className="py-8">
-        <SectionHead title="Canais ao vivo" href="/canais" icon={<Tv size={20} className="text-brand" />} />
+      <section className="section">
+        <SectionHead title="Canais ao vivo" href="/canais" icon={<Tv size={18} />} />
         <div className="container-app grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 stagger">
           {channels.filter((ch) => !hideAdult || !isAdultChannel(ch)).slice(0, 12).map((ch) => (
-            <Link key={ch.id} href={`/canais?canal=${encodeURIComponent(ch.id)}`} className="surface group p-4 flex flex-col items-center gap-3 hover:border-brand/40 transition">
-              <div className="w-full aspect-video rounded-lg bg-black/40 border border-line/60 flex items-center justify-center overflow-hidden p-3">
+            <Link key={ch.id} href={`/canais?canal=${encodeURIComponent(ch.id)}`} className="surface group p-4 flex flex-col items-center gap-3 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lift transition">
+              <div className="w-full aspect-video rounded-xl bg-black/40 border border-white/[0.06] flex items-center justify-center overflow-hidden p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {ch.logo_url ? <img src={ch.logo_url} alt={ch.name} className="max-w-full max-h-full object-contain opacity-90 group-hover:opacity-100 transition" loading="lazy" /> : <Tv className="text-text-muted" />}
               </div>
@@ -209,8 +217,8 @@ export default function InicioPage() {
         </div>
       </section>
 
-      <section className="py-8 bg-surface/30 border-y border-line/60">
-        <SectionHead title="Eventos esportivos" href="/eventos" icon={<Radio size={20} className="text-rose-400" />} />
+      <section className="section border-y border-white/[0.05] bg-white/[0.012]">
+        <SectionHead title="Eventos esportivos" href="/eventos" icon={<Radio size={18} />} />
         <div className="container-app grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger">
           {events.slice(0, 8).map((ev, idx) => (
             <Link key={ev.id || idx} href="/eventos" className="surface group overflow-hidden hover:border-brand/40 transition">
@@ -230,8 +238,8 @@ export default function InicioPage() {
         </div>
       </section>
 
-      <section className="py-8">
-        <SectionHead title="Calendário de lançamentos" href="/calendario" icon={<CalendarDays size={20} className="text-amber-300" />} />
+      <section className="section">
+        <SectionHead title="Calendário de lançamentos" href="/calendario" icon={<CalendarDays size={18} />} />
         <div className="container-app grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 stagger">
           {calendar.slice(0, 9).map((item, idx) => {
             const title = item.title || item.name || "Lançamento";

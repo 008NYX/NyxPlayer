@@ -6,18 +6,22 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: { DEFAULT: "#0b0d12", soft: "#12151c", card: "#181c26", hover: "#1f2532" },
-        surface: { DEFAULT: "#12151c", 1: "#141821", 2: "#1a1f2a", 3: "#232a37" },
-        brand: { DEFAULT: "#e50945", light: "#ff2d62", muted: "#a80a34" },
-        text: { DEFAULT: "#f5f6f8", muted: "#9aa3b2", dim: "#6b7280" },
-        line: "rgba(255,255,255,0.08)",
+        bg: { DEFAULT: "#08090e", soft: "#0d0f16", card: "#14171f", hover: "#1b1f29" },
+        surface: { DEFAULT: "#0d0f16", 1: "#10131a", 2: "#161a22", 3: "#1f242f" },
+        brand: { DEFAULT: "#e50945", light: "#ff3d6e", muted: "#a80a34" },
+        text: { DEFAULT: "#f6f7f9", muted: "#98a1b2", dim: "#667085" },
+        line: "rgba(255,255,255,0.07)",
       },
-      fontFamily: { sans: ["var(--font-inter)", "system-ui", "sans-serif"] },
+      fontFamily: {
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-inter)", "system-ui", "sans-serif"],
+      },
       boxShadow: {
-        card: "0 8px 30px rgba(0,0,0,0.35)",
-        glow: "0 0 0 1px rgba(229,9,69,0.35), 0 8px 30px rgba(229,9,69,0.15)",
-        lift: "0 18px 45px -12px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.06)",
-        ring: "0 0 0 1px rgba(255,45,98,0.45), 0 18px 40px -10px rgba(229,9,69,0.35)",
+        card: "0 1px 0 rgba(255,255,255,0.04) inset, 0 22px 45px -28px rgba(0,0,0,0.9)",
+        glow: "0 0 0 1px rgba(229,9,69,0.32), 0 10px 34px -12px rgba(229,9,69,0.45)",
+        lift: "0 30px 60px -30px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.07)",
+        ring: "0 0 0 1px rgba(255,61,110,0.5), 0 20px 45px -14px rgba(229,9,69,0.45)",
+        edge: "0 0 0 1px rgba(255,255,255,0.06), 0 40px 80px -40px rgba(0,0,0,1)",
       },
       backgroundImage: {
         "hero-vignette": "radial-gradient(120% 80% at 50% 0%, transparent 40%, rgba(6,7,10,0.85) 100%)",

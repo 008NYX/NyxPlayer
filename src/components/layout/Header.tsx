@@ -24,7 +24,7 @@ export function Header() {
   useEffect(() => { setLiteState(isLite()); }, []);
 
   useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 20);
+    const onScroll = () => setSolid(window.scrollY > 12);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -40,60 +40,63 @@ export function Header() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+
   return (
     <>
       <header
         className={cn(
           "fixed top-0 inset-x-0 z-50 transition-all duration-500 ease-smooth",
           solid || open
-            ? "bg-[#0b0d12]/85 backdrop-blur-2xl border-b border-white/10 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.9)]"
-            : "bg-gradient-to-b from-black/70 to-transparent"
+            ? "bg-[#08090e]/80 backdrop-blur-2xl border-b border-white/[0.07] shadow-[0_24px_60px_-40px_rgba(0,0,0,1)]"
+            : "bg-gradient-to-b from-black/60 via-black/10 to-transparent border-b border-transparent"
         )}
       >
-        <div className="container-app h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-8">
-            <Link href="/inicio" className="group flex items-center gap-2" aria-label="NyxPlayer início">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent opacity-70" />
+        <div className="container-app h-16 flex items-center justify-between gap-6">
+          <div className="flex items-center gap-7">
+            <Link href="/inicio" className="group flex items-center gap-2.5" aria-label="NyxPlayer início">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/favicon.svg"
                 alt="NyxPlayer"
-                width={32}
-                height={32}
-                className="w-8 h-8 rounded-xl shadow-glow transition-transform duration-500 group-hover:rotate-[8deg] group-hover:scale-105"
+                width={34}
+                height={34}
+                className="w-[34px] h-[34px] rounded-[11px] shadow-glow transition-transform duration-500 ease-smooth group-hover:scale-105"
               />
-              <span className="text-lg font-extrabold tracking-tight text-white">
-                Nyx<span className="text-gradient">Player</span>
+              <span className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-white">
+                Nyx<span className="text-brand-light">Player</span>
               </span>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
+            <nav className="hidden lg:flex items-center gap-0.5" aria-label="Principal">
               {site.nav.map(n => {
-                const active = path.startsWith(n.href);
+                const isActive = active(n.href);
                 return (
                   <Link
                     key={n.href}
                     href={n.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "group relative px-3 py-2 text-sm rounded-lg inline-flex items-center gap-2 whitespace-nowrap transition-all duration-300",
-                      active ? "text-white" : "text-text-muted hover:text-white"
+                      "group relative px-3 py-2 text-[13px] font-medium rounded-lg inline-flex items-center gap-2 whitespace-nowrap transition-colors duration-300",
+                      isActive ? "text-white" : "text-text-muted hover:text-white"
                     )}
                   >
-                    <span className={cn("transition-transform duration-300 group-hover:-translate-y-0.5", active ? "opacity-100 text-brand-light" : "opacity-60")}>{icons[n.href]}</span>
+                    <span className={cn("transition-colors", isActive ? "text-brand-light" : "text-text-dim group-hover:text-text-muted")}>{icons[n.href]}</span>
                     {n.label}
                     <span
                       className={cn(
-                        "absolute left-3 right-3 -bottom-0.5 h-0.5 rounded-full bg-brand-gradient origin-left transition-transform duration-300 ease-smooth",
-                        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                        "absolute left-3 right-3 -bottom-[13px] h-[2px] rounded-full bg-brand-gradient transition-transform duration-300 ease-smooth",
+                        isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                       )}
                     />
-                    {active && <span className="absolute inset-0 -z-10 rounded-lg bg-white/[0.06]" />}
                   </Link>
                 );
               })}
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               onClick={toggleLite}
               title={lite ? "Desativar modo leve" : "Ativar modo leve (TV box)"}
@@ -101,14 +104,20 @@ export function Header() {
               aria-pressed={lite}
               className={cn("btn-icon", lite && "bg-brand/20 border-brand/50 text-brand-light")}
             >
-              <Zap size={18} className={lite ? "fill-brand-light" : undefined} />
+              <Zap size={17} className={lite ? "fill-brand-light" : undefined} />
             </button>
-            <button onClick={() => setSearchOpen(true)} className="hidden sm:inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white/5 border border-line text-text-muted hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300 text-sm" aria-label="Pesquisar">
-              <Search size={16} /><span className="hidden md:inline">Buscar...</span>
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="hidden md:inline-flex items-center gap-2 h-10 pl-3 pr-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-text-muted hover:text-white hover:bg-white/[0.09] hover:border-white/15 transition-all duration-300 text-[13px]"
+              aria-label="Pesquisar"
+            >
+              <Search size={15} />
+              <span className="pr-6">Buscar…</span>
+              <kbd className="hidden lg:inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-text-dim">Ctrl K</kbd>
             </button>
-            <button onClick={() => setSearchOpen(true)} className="sm:hidden btn-icon" aria-label="Pesquisar"><Search size={18} /></button>
-            <Link href="/calendario" className="hidden md:inline-flex btn-icon" aria-label="Calendário"><Calendar size={18} /></Link>
-            <Link href="/configuracoes" className="hidden md:inline-flex btn-icon" aria-label="Configurações"><Settings size={18} /></Link>
+            <button onClick={() => setSearchOpen(true)} className="md:hidden btn-icon" aria-label="Pesquisar"><Search size={18} /></button>
+            <Link href="/calendario" className="hidden md:inline-flex btn-icon" aria-label="Calendário"><Calendar size={17} /></Link>
+            <Link href="/configuracoes" className="hidden md:inline-flex btn-icon" aria-label="Configurações"><Settings size={17} /></Link>
             <button className="lg:hidden btn-icon" onClick={() => setOpen(v => !v)} aria-label="Menu" aria-expanded={open}>
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -116,17 +125,17 @@ export function Header() {
         </div>
 
         {open && (
-          <div className="lg:hidden border-t border-white/10 bg-[#0b0d12]/95 backdrop-blur-2xl animate-slideDown">
+          <div className="lg:hidden border-t border-white/[0.07] bg-[#08090e]/95 backdrop-blur-2xl animate-slideDown">
             <nav className="container-app py-4 grid grid-cols-2 gap-1.5" aria-label="Menu móvel">
               {site.nav.map(n => {
-                const active = path.startsWith(n.href);
+                const isActive = active(n.href);
                 return (
                   <Link
                     key={n.href}
                     href={n.href}
                     className={cn(
                       "px-3 py-3 rounded-xl text-sm flex items-center gap-3 transition-all duration-300 active:scale-[.98]",
-                      active ? "bg-brand/15 text-white border border-brand/30" : "text-text-muted hover:bg-white/5 hover:text-white border border-transparent"
+                      isActive ? "bg-brand/15 text-white border border-brand/30" : "text-text-muted hover:bg-white/5 hover:text-white border border-transparent"
                     )}
                   >
                     <span className="text-brand-light">{icons[n.href]}</span>{n.label}

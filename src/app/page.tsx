@@ -50,7 +50,7 @@ export default function Landing() {
           <Link href="/" className="flex items-center gap-2" aria-label="NyxPlayer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="w-8 h-8 rounded-xl shadow-glow" />
-            <span className="text-lg font-extrabold tracking-tight text-white">
+            <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-white">
               Nyx<span className="text-gradient">Player</span>
             </span>
           </Link>
@@ -84,7 +84,7 @@ export default function Landing() {
             <Star size={13} /> Streaming completo, sem complicação
           </span>
 
-          <h1 className="mt-6 text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.05]">
+          <h1 className="mt-6 font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] md:text-6xl">
             Filmes, séries e TV ao vivo
             <br />
             <span className="text-gradient">em um só lugar</span>
@@ -125,7 +125,7 @@ export default function Landing() {
       <section id="servicos" className="container-app py-16 md:py-20 scroll-mt-20">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">O que vem incluso</p>
-          <h2 className="mt-2 text-2xl md:text-4xl font-extrabold tracking-tight">
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">
             Tudo o que você assiste, em um só login
           </h2>
           <p className="mt-3 text-text-muted">
@@ -151,7 +151,7 @@ export default function Landing() {
         <div className="container-app">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Planos</p>
-            <h2 className="mt-2 text-2xl md:text-4xl font-extrabold tracking-tight">
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">
               Escolha por quanto tempo quer assistir
             </h2>
             <p className="mt-3 text-text-muted">
@@ -184,7 +184,7 @@ export default function Landing() {
                   )}
                 </div>
 
-                <p className="mt-4 text-3xl font-extrabold tracking-tight">{plan.price}</p>
+                <p className="mt-4 font-display text-[2rem] font-extrabold tracking-[-0.04em]">{plan.price}</p>
                 <p className="text-sm text-text-muted mt-1">{plan.monthly}</p>
                 {plan.save && <p className="text-xs text-emerald-300 mt-1.5">{plan.save}</p>}
 
@@ -220,7 +220,7 @@ export default function Landing() {
       <section id="como-funciona" className="container-app py-16 md:py-20 scroll-mt-20">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Como funciona</p>
-          <h2 className="mt-2 text-2xl md:text-4xl font-extrabold tracking-tight">Três passos e pronto</h2>
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">Três passos e pronto</h2>
         </div>
 
         <div className="mt-10 grid gap-4 md:grid-cols-3 stagger">
@@ -237,7 +237,7 @@ export default function Landing() {
 
         <div className="mt-8 surface p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5 border-brand/30">
           <div>
-            <h3 className="text-xl font-extrabold tracking-tight">Pronto para começar?</h3>
+            <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em]">Pronto para começar?</h3>
             <p className="text-sm text-text-muted mt-1">
               Fale com a gente no WhatsApp. Respondemos rápido e liberamos o acesso no mesmo dia.
             </p>

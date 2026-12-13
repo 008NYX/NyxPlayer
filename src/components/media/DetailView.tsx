@@ -88,22 +88,22 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
             <ChevronLeft size={16} /> Voltar para {kindLabel(kind).toLowerCase()}s
           </Link>
           <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
-            <div className="hidden sm:block w-40 md:w-52 shrink-0 rounded-xl overflow-hidden border border-white/10 shadow-2xl shadow-black/40 bg-bg-card">
+            <div className="poster-frame hidden sm:block w-40 md:w-52 shrink-0 bg-bg-card">
               {poster ? <Image src={poster} alt={title} width={400} height={600} unoptimized className="w-full h-auto object-cover" /> : <div className="aspect-[2/3] grid place-items-center text-text-dim"><Clapperboard size={36} /></div>}
             </div>
             <div className="max-w-2xl">
-              <p className="text-brand-light text-xs font-semibold tracking-[0.2em] uppercase mb-2">{kindLabel(kind)}</p>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white leading-tight">{title}</h1>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 text-sm text-text-muted">
-                {rating && <span className="inline-flex items-center gap-1 text-amber-400 font-semibold"><Star size={14} className="fill-amber-400" /> {rating}</span>}
-                {year && <span className="inline-flex items-center gap-1"><Calendar size={14} /> {year}</span>}
-                {runtime && <span className="inline-flex items-center gap-1"><Clock size={14} /> {runtime}</span>}
-                {isSeries && data?.number_of_seasons ? <span>{data.number_of_seasons} temporada{data.number_of_seasons > 1 ? "s" : ""}</span> : null}
+              <p className="eyebrow mb-3 text-brand-light"><span className="h-px w-8 bg-brand-gradient" />{kindLabel(kind)}</p>
+              <h1 className="font-display text-3xl font-extrabold leading-[1.02] tracking-[-0.035em] text-white sm:text-4xl md:text-5xl">{title}</h1>
+              <div className="mt-5 flex flex-wrap items-center gap-2.5 text-[13px] text-text-muted">
+                {rating && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 font-semibold text-amber-300 ring-1 ring-white/10"><Star size={13} className="fill-amber-300" /> {rating}</span>}
+                {year && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 ring-1 ring-white/10"><Calendar size={13} /> {year}</span>}
+                {runtime && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 ring-1 ring-white/10"><Clock size={13} /> {runtime}</span>}
+                {isSeries && data?.number_of_seasons ? <span className="rounded-full bg-white/[0.06] px-3 py-1.5 ring-1 ring-white/10">{data.number_of_seasons} temporada{data.number_of_seasons > 1 ? "s" : ""}</span> : null}
               </div>
               {genres.length > 0 && <div className="flex flex-wrap gap-2 mt-4">{genres.map(g => <span key={g} className="chip !cursor-default">{g}</span>)}</div>}
-              <p className="mt-5 text-sm md:text-base text-[#d7dbe3] leading-relaxed max-w-xl">{overview}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button onClick={() => play()} className="btn-primary"><Play size={18} className="fill-white" /> {authenticated ? (isSeries ? "Assistir agora" : "Assistir") : "Entrar para assistir"}</button>
+              <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-[#cfd5df]">{overview}</p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <button onClick={() => play()} className="btn-primary px-6 py-3 text-[15px]"><Play size={18} className="fill-white" /> {authenticated ? (isSeries ? "Assistir agora" : "Assistir") : "Entrar para assistir"}</button>
                 {authenticated && (
                   <button onClick={() => toggle({ id, kind, title, poster: data?.poster_path || undefined, backdrop: data?.backdrop_path || undefined })} className="btn-ghost">
                     {inList ? <><Check size={18} className="text-emerald-400" /> Na minha lista</> : <><Plus size={18} /> Minha lista</>}
@@ -117,10 +117,10 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
 
       {/* Player */}
       <section ref={playerRef} className="container-app py-8 md:py-10 scroll-mt-24">
-        <div className="flex items-end justify-between gap-4 mb-4">
+                  <div className="flex items-end justify-between gap-4 mb-4">
           <div>
-            <p className="text-brand-light text-xs font-semibold tracking-[0.18em] uppercase mb-1">Player</p>
-            <h2 className="text-xl md:text-2xl font-bold text-white">{showPlayer ? (isSeries ? `T${seasonNum} · E${episodeNum}` : "Reproduzindo") : "Pronto para assistir"}</h2>
+            <p className="eyebrow mb-2 text-brand-light">Player</p>
+            <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-white md:text-2xl">{showPlayer ? (isSeries ? `T${seasonNum} · E${episodeNum}` : "Reproduzindo") : "Pronto para assistir"}</h2>
             <p className="text-sm text-text-muted mt-1">{isSeries ? "Selecione uma temporada e episódio abaixo." : "O player carrega a fonte oficial da SuperFlixAPI."}</p>
           </div>
         </div>
@@ -153,8 +153,8 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
         <section className="container-app pb-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
             <div>
-              <p className="text-brand-light text-xs font-semibold tracking-[0.18em] uppercase mb-1">Episódios</p>
-              <h2 className="text-xl md:text-2xl font-bold text-white">Temporadas & episódios</h2>
+              <p className="eyebrow mb-2 text-brand-light">Episódios</p>
+              <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-white md:text-2xl">Temporadas &amp; episódios</h2>
             </div>
             {seasons.length > 0 && (
               <div className="flex items-center gap-2">
