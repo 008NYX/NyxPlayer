@@ -58,12 +58,20 @@ function mongoDbName(): string {
   return DEFAULT_DB;
 }
 
+function isTlsRejected(msg: string): boolean {
+  return /SSL alert number 80|tlsv1 alert internal error|ssl3_read_bytes/i.test(msg);
+}
+
+const TLS_HINT =
+  'A conexão TLS com o MongoDB Atlas foi recusada. O motivo mais comum é o IP de saída não estar na lista de acesso do Atlas. No painel do Atlas, abra Security > Network Access e adicione 0.0.0.0/0 (Allow Access from Anywhere). Os IPs da Vercel mudam a cada execução, então não dá para liberar um IP fixo.';
+
 function redactErr(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   // Never leak credentials.
   const uri = mongoUri();
-  if (uri && msg.includes(uri)) return msg.split(uri).join('[MONGODB_URI]');
-  return msg.replace(/mongodb(\+srv)?:\/\/[^\s]+/gi, 'mongodb://[redacted]');
+  const safe = uri && msg.includes(uri) ? msg.split(uri).join('[MONGODB_URI]') : msg.replace(/mongodb(\+srv)?:\/\/[^\s]+/gi, 'mongodb://[redacted]');
+  if (isTlsRejected(safe)) return `${TLS_HINT} Detalhe técnico: ${safe.trim()}`;
+  return safe;
 }
 
 async function resetClient(): Promise<void> {

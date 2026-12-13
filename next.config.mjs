@@ -7,7 +7,6 @@ const nextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },
-  experimental: { optimizePackageImports: ['lucide-react'] },
-  serverExternalPackages: ['mongodb'],
+  experimental: { optimizePackageImports: ['lucide-react'], serverComponentsExternalPackages: ['mongodb'] },
 };
 export default nextConfig;
