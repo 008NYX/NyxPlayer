@@ -110,10 +110,10 @@ export default function AdminPage() {
   async function createTrial(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError(null); setNotice(null); setTrialResult(null);
     try {
-      const res = await adminFetch("/api/admin/accounts/trial", { method: "POST", body: JSON.stringify({ hours: Number(trialHours), screens: 1 }) });
+      const res = await adminFetch("/api/admin/accounts/trial", { method: "POST", body: JSON.stringify({ username: trialUser, hours: Number(trialHours), screens: 1 }) });
       const json = await res.json();
       if (!json.ok) { setError(json.error || "Não foi possível criar o teste."); return; }
-      setTrialResult({ username: json.data.account.username, password: json.data.password }); setTrialUser(""); setTrialHours("3"); await load();
+      setTrialResult({ username: json.data.username, password: json.data.password }); setTrialUser(""); setTrialHours("3"); await load();
     } catch { setError("Falha de conexão."); } finally { setBusy(false); }
   }
 

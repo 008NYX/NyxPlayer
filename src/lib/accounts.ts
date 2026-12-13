@@ -34,6 +34,8 @@ export interface PublicAccount {
   devicesCount: number;
   trial?: boolean;
   trialEndsAt?: string;
+  trialExpired?: boolean;
+  endsAt?: string | null;
   notes?: string;
   disabled?: boolean;
 }
@@ -153,6 +155,8 @@ export function toPublic(account: Account): PublicAccount {
     devicesCount: activeDevices(account, now).length,
     trial: account.trial || false,
     trialEndsAt: account.trialEndsAt,
+    trialExpired: account.trial ? isTrialExpired(account) : false,
+    endsAt: account.trial ? account.trialEndsAt || account.expiresAt : account.expiresAt,
     notes: account.notes,
     disabled: account.disabled || false,
   };

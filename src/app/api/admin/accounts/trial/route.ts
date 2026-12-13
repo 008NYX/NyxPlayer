@@ -1,20 +1,20 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { randomInt } from 'crypto';
 import { createTrialAccount } from '@/lib/accounts';
 import { isAdmin } from '@/lib/adminGuard';
 
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
+  username: z
+    .string({ required_error: 'Informe o usuário.' })
+    .trim()
+    .min(3, 'Usuário deve ter pelo menos 3 caracteres.')
+    .max(32, 'Usuário deve ter no máximo 32 caracteres.')
+    .regex(/^[a-zA-Z0-9._-]+$/, 'Use letras, números, ponto, hífen ou underline.'),
   hours: z.coerce.number().int().min(1).max(720),
   screens: z.coerce.number().int().min(1).max(5).optional(),
 });
-
-function makeUsername(): string {
-  const n = randomInt(100000, 999999);
-  return `teste_${n}`;
-}
 
 // Cria conta de teste grátis com duração em horas e senha aleatória.
 export async function POST(req: NextRequest) {
@@ -24,11 +24,13 @@ export async function POST(req: NextRequest) {
 
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Informe as horas (1 a 720) e as telas.' }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: parsed.error.issues[0]?.message || 'Informe o usuário e as horas (1 a 720).' },
+      { status: 400 }
+    );
   }
 
-  const { hours, screens = 1 } = parsed.data;
-  const username = makeUsername();
+  const { username, hours, screens = 1 } = parsed.data;
   try {
     const { account, password } = await createTrialAccount({ username, hours, screens });
     return NextResponse.json({

@@ -68,8 +68,12 @@ export default function ConfigPage() {
                 )}
               </p>
               <p className="text-xs text-text-muted mt-1">
-                {me?.trial && me.endsAt && !me.trialExpired
-                  ? `Teste válido até ${new Date(me.endsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
+                {me?.trial
+                  ? me.trialExpired && me.endsAt
+                    ? `Seu teste grátis terminou em ${new Date(me.endsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
+                    : me.endsAt
+                      ? `Teste válido até ${new Date(me.endsAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
+                      : "Teste grátis ativo."
                   : me?.expiresAt
                     ? `Acesso válido até ${me.expiresAt.split("-").reverse().join("/")}.`
                     : "Sessão ativa neste navegador."}
