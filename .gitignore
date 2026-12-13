@@ -46,3 +46,4 @@ android/build/
 android/debug.keystore
 android/NyxPlayer.apk
 android-icon-512.png
+android/*.apk.idsig
