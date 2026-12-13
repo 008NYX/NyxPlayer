@@ -22,10 +22,27 @@ const LEGACY_DIRS = [
 const g = globalThis as unknown as {
   __nyxMongoClient?: MongoClient;
   __nyxMongoPromise?: Promise<MongoClient>;
+  __nyxMongoUri?: string;
+  __nyxStoreLastError?: string | null;
 };
 
 function mongoUri(): string {
-  return (process.env.MONGODB_URI || '').trim();
+  const raw = (process.env.MONGODB_URI || process.env.MONGO_URL || process.env.MONGODB_URL || process.env.DATABASE_URL_MONGO || '').trim();
+  // Tolerate accidental wrapping quotes or a full "MONGODB_URI=..." paste.
+  let v = raw.replace(/^[`"']+|[`"']+$/g, '').trim();
+  const m = v.match(/^(?:MONGODB_URI|MONGO_URL|MONGODB_URL|DATABASE_URL_MONGO)\s*=\s*(.+)$/i);
+  if (m) v = m[1].trim().replace(/^[`"']+|[`"']+$/g, '').trim();
+  return v;
+}
+
+function setLastError(err: unknown): string {
+  const safe = redactErr(err);
+  g.__nyxStoreLastError = safe;
+  return safe;
+}
+
+function clearLastError() {
+  g.__nyxStoreLastError = null;
 }
 
 function mongoDbName(): string {
@@ -49,21 +66,43 @@ function redactErr(err: unknown): string {
   return msg.replace(/mongodb(\+srv)?:\/\/[^\s]+/gi, 'mongodb://[redacted]');
 }
 
+async function resetClient(): Promise<void> {
+  const p = g.__nyxMongoPromise;
+  const c = g.__nyxMongoClient;
+  g.__nyxMongoPromise = undefined;
+  g.__nyxMongoClient = undefined;
+  g.__nyxMongoUri = undefined;
+  try { await p?.then((cl) => cl.close()).catch(() => {}); } catch {}
+  try { await c?.close().catch(() => {}); } catch {}
+}
+
 async function getCollection(): Promise<Collection<StoreDoc>> {
   const uri = mongoUri();
   if (!uri) {
-    throw new Error('[store] MONGODB_URI não configurada. Defina a variável de ambiente MONGODB_URI (string de conexão do MongoDB) para persistir os dados.');
+    throw new Error('MONGODB_URI não configurada no ambiente de execução. Defina MONGODB_URI (connection string MongoDB) e faça redeploy/restart para aplicar.');
+  }
+  if (!/^mongodb(\+srv)?:\/\//i.test(uri)) {
+    throw new Error('MONGODB_URI inválida: o valor precisa ser uma connection string começando com "mongodb://" ou "mongodb+srv://". Verifique se o valor colado na Vercel está completo (sem aspas extras/espaço).');
+  }
+  // If URI changed (e.g. env rotated), reset cached client.
+  if (g.__nyxMongoPromise && g.__nyxMongoUri && g.__nyxMongoUri !== uri) {
+    await resetClient();
   }
   if (!g.__nyxMongoPromise) {
     const client = new MongoClient(uri, {
       maxPoolSize: 5,
       serverSelectionTimeoutMS: 8000,
       connectTimeoutMS: 8000,
+      socketTimeoutMS: 20000,
+      family: 4,
     });
     g.__nyxMongoClient = client;
-    g.__nyxMongoPromise = client.connect().catch((err) => {
+    g.__nyxMongoUri = uri;
+    g.__nyxMongoPromise = client.connect().then((c) => { clearLastError(); return c; }).catch((err) => {
       // Allow retry on next call.
       g.__nyxMongoPromise = undefined;
+      g.__nyxMongoClient = undefined;
+      g.__nyxMongoUri = undefined;
       try { client.close().catch(() => {}); } catch { /* ignore */ }
       throw err;
     });
@@ -120,15 +159,18 @@ export async function storeRead<T>(name: string, fallback?: T): Promise<T | null
     }
     return fallback ?? null;
   } catch (err) {
-    console.error(`[store] falha ao ler "${name}" do MongoDB: ${redactErr(err)}`);
-    if (fallback !== undefined) return fallback;
-    return null;
+    const safe = setLastError(err);
+    console.error(`[store] falha ao ler "${name}" do MongoDB: ${safe}`);
+    // Reseta o cliente para permitir retry (evita ficar preso num cliente quebrado).
+    await resetClient().catch(() => {});
+    throw new Error(`Falha ao acessar armazenamento (MongoDB): ${safe}`);
   }
 }
 
 export async function storeWrite(name: string, value: unknown): Promise<boolean> {
   const uri = mongoUri();
   if (!uri) {
+    setLastError('MONGODB_URI não configurada no ambiente de execução (defina MONGODB_URI e faça redeploy/restart).');
     console.error('[store] escrita bloqueada: MONGODB_URI não configurada.');
     return false;
   }
@@ -139,9 +181,12 @@ export async function storeWrite(name: string, value: unknown): Promise<boolean>
       { $set: { name, value: value as JsonValue, updatedAt: new Date() } },
       { upsert: true },
     );
+    clearLastError();
     return true;
   } catch (err) {
-    console.error(`[store] falha ao gravar "${name}" no MongoDB: ${redactErr(err)}`);
+    const safe = setLastError(err);
+    console.error(`[store] falha ao gravar "${name}" no MongoDB: ${safe}`);
+    await resetClient().catch(() => {});
     return false;
   }
 }
@@ -157,7 +202,8 @@ export function storeInfo() {
     ephemeral: false,
     persistent: configured,
     configured,
-    reason: configured ? null : 'MONGODB_URI não configurada.',
+    reason: configured ? null : 'MONGODB_URI não configurada no ambiente de execução (defina MONGODB_URI e faça redeploy/restart).',
+    lastError: (g.__nyxStoreLastError || null) as string | null,
   };
 }
 

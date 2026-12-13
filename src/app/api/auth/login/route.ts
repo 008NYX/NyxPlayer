@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível entrar no momento.';
-    const isStorage = /armazenamento|kv|persist|salvar/i.test(message);
+    const isStorage = /armazenamento|kv|persist|salvar|mongodb|mongo|ECONN|ETIMEDOUT|ENOTFOUND|timeout|auth/i.test(message);
     return NextResponse.json({ ok: false, error: isStorage ? message : 'Não foi possível entrar no momento.' }, { status: 503 });
   }
 }

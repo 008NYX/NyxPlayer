@@ -1,4 +1,4 @@
-﻿import { storeRead, storeWrite } from './store';
+﻿import { storeRead, storeWrite, storeInfo } from './store';
 
 const STORE_NAME = 'admin-access';
 
@@ -45,7 +45,13 @@ function empty(): AdminAccessState {
 }
 
 async function readState(): Promise<AdminAccessState> {
-  const parsed = await storeRead<Partial<AdminAccessState>>(STORE_NAME, empty());
+  let parsed: Partial<AdminAccessState> = empty();
+  try {
+    parsed = await storeRead<Partial<AdminAccessState>>(STORE_NAME, empty());
+  } catch (e) {
+    console.error('[adminAccess] leitura do store falhou (usando env/fallback):', e instanceof Error ? e.message : e);
+    parsed = empty();
+  }
   return {
     ownerDeviceId: typeof parsed.ownerDeviceId === 'string' && parsed.ownerDeviceId ? parsed.ownerDeviceId : null,
     allowedDevices: Array.isArray(parsed.allowedDevices)
@@ -64,6 +70,11 @@ async function readState(): Promise<AdminAccessState> {
 async function writeState(state: AdminAccessState): Promise<boolean> {
   // Em ambientes serverless o FS pode ser efêmero/read-only; não derrubar o login.
   return storeWrite(STORE_NAME, state);
+}
+
+function storageReason(): string {
+  const info = storeInfo();
+  return info.reason || info.lastError || 'armazenamento indisponível';
 }
 
 function mergedState(fileState: AdminAccessState): AdminAccessState {
@@ -134,7 +145,7 @@ export async function authorizeDevice(deviceId: string, label?: string): Promise
   if (!state.allowedDevices.some((d) => d.value === id)) {
     state.allowedDevices.push({ value: id, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() });
     const ok = await writeState(state);
-    if (!ok) throw new Error('Não foi possível salvar a autorização (armazenamento indisponível). Configure ADMIN_ALLOWED_DEVICE_IDS no ambiente ou um KV persistente.');
+    if (!ok) throw new Error(`Não foi possível salvar a autorização (${storageReason()}). Configure ADMIN_ALLOWED_DEVICE_IDS no ambiente ou um armazenamento persistente.`);
   }
   return mergedState(await readState());
 }
@@ -145,7 +156,7 @@ export async function revokeDevice(deviceId: string): Promise<AdminAccessState> 
   if (id && (state.ownerDeviceId === id || envOwnerIds().includes(id))) throw new Error('O dispositivo owner não pode ser removido.');
   const next = { ...state, allowedDevices: state.allowedDevices.filter((d) => d.value !== id) };
   const ok = await writeState(next);
-  if (!ok) throw new Error('Não foi possível salvar (armazenamento indisponível).');
+  if (!ok) throw new Error(`Não foi possível salvar (${storageReason()}).`);
   return mergedState(await readState());
 }
 
@@ -166,7 +177,7 @@ export async function revokeIp(ip: string): Promise<AdminAccessState> {
   const state = await readState();
   const next = { ...state, allowedIps: state.allowedIps.filter((e) => normalizeIp(e.value) !== n) };
   const ok = await writeState(next);
-  if (!ok) throw new Error('Não foi possível salvar (armazenamento indisponível).');
+  if (!ok) throw new Error(`Não foi possível salvar (${storageReason()}).`);
   return mergedState(await readState());
 }
 

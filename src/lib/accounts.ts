@@ -88,7 +88,11 @@ async function readAll(): Promise<Account[]> {
 
 async function writeAll(list: Account[]): Promise<void> {
   const ok = await storeWrite(STORE_NAME, list);
-  if (!ok) throw new Error('Não foi possível salvar a conta (armazenamento indisponível).');
+  if (!ok) {
+    const info = storeInfo();
+    const reason = info.reason || info.lastError || 'motivo desconhecido';
+    throw new Error(`Não foi possível salvar a conta no armazenamento (${reason}).`);
+  }
 }
 
 function activeDevices(account: Account, now = Date.now()): Device[] {

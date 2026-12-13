@@ -16,6 +16,7 @@ export async function GET() {
   if (!(await isAdmin())) {
     return NextResponse.json({ ok: false, error: 'Acesso negado' }, { status: 401 });
   }
+  try {
   const accounts = await listAccounts();
   const data = accounts.map((a) => {
     const now = Date.now();
@@ -48,6 +49,11 @@ export async function GET() {
     };
   });
   return NextResponse.json({ ok: true, data });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : 'Não foi possível carregar as contas.';
+    const isStorage = /armazenamento|MONGODB_URI|MongoDB|persistir|mongodb|mongo|conex|timeout|ECONN|ETIMEDOUT|ENOTFOUND|ECONNREFUSED|auth|servidor|banco/i.test(message);
+    return NextResponse.json({ ok: false, error: message }, { status: isStorage ? 503 : 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -64,6 +70,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, data: { id: account.id, username: account.username, expiresAt: account.expiresAt } });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível criar a conta.';
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    const isStorage = /armazenamento|MONGODB_URI|MongoDB|persistir|mongodb|mongo|conex|timeout|ECONN|ETIMEDOUT|ENOTFOUND|ECONNREFUSED|auth|servidor|banco/i.test(message);
+    return NextResponse.json({ ok: false, error: message }, { status: isStorage ? 503 : 400 });
   }
 }

@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível criar a conta de teste.';
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    const isStorage = /armazenamento|MONGODB_URI|MongoDB|persistir|mongodb|mongo|conex|timeout|ECONN|ETIMEDOUT|ENOTFOUND|ECONNREFUSED|auth|servidor|banco/i.test(message);
+    return NextResponse.json({ ok: false, error: message }, { status: isStorage ? 503 : 400 });
   }
 }
