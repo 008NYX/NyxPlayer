@@ -37,3 +37,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+.env*
+
+# Android
+android/build/
+android/debug.keystore
+android/NyxPlayer.apk
+android-icon-512.png
