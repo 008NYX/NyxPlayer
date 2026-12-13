@@ -17,8 +17,8 @@ export function buildApiPlayerUrl(
       : `/embed/tv/${encodeURIComponent(id)}/${Math.max(1, season || 1)}/${Math.max(1, episode || 1)}`;
 
   const q = new URLSearchParams();
-  // Comeca sozinho, com som ligado (sem muted).
-  q.set('autoplay', '1');
+  // Sem autoplay: com autoplay o player se muta sozinho. Assim o video ja abre com som.
+  q.set('autoplay', '0');
   // Volta exatamente de onde parou (o player guarda a posicao).
   q.set('resume', 'auto');
   // Sem legenda: o audio fica como vem na fonte.
