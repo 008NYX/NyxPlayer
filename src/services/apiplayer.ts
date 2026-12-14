@@ -21,8 +21,8 @@ export function buildApiPlayerUrl(
   q.set('autoplay', '0');
   // Volta exatamente de onde parou (o player guarda a posicao).
   q.set('resume', 'auto');
-  // Sem legenda: o audio fica como vem na fonte.
-  q.set('sub', 'off');
+  // Legenda em portugues ligada por padrao (o player tambem traduz os botoes para PT).
+  q.set('lang', 'pt');
   // Reaproveita a cor de destaque escolhida em Configuracoes.
   if (options?.color) q.set('color', options.color);
 

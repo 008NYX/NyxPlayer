@@ -19,9 +19,9 @@ export const isStreambetter = PROVIDER === 'streambetter';
 // PLAYER_PROVIDER=bingeapi   -> BingeAPI (legenda PT-BR por padrao)
 // PLAYER_PROVIDER=apiplayer  -> APIPlayer
 // PLAYER_PROVIDER=superflix  -> player do SuperFlix
-const PLAYER_ENV = (process.env.PLAYER_PROVIDER || 'bingeapi').toLowerCase();
+const PLAYER_ENV = (process.env.PLAYER_PROVIDER || 'apiplayer').toLowerCase();
 export const PLAYER_PROVIDER: 'superflix' | 'apiplayer' | 'bingeapi' =
-  PLAYER_ENV === 'apiplayer' ? 'apiplayer' : PLAYER_ENV === 'superflix' ? 'superflix' : 'bingeapi';
+  PLAYER_ENV === 'superflix' ? 'superflix' : PLAYER_ENV === 'bingeapi' ? 'bingeapi' : 'apiplayer';
 
 export interface GuideChannel { id: string; name: string; icon?: string }
 export interface GuideProgramme { channel: string; start: string; stop?: string; title: string; desc?: string; category?: string; icon?: string }
