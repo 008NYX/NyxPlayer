@@ -64,8 +64,8 @@ export function Header() {
         )}
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent opacity-70" />
-        <div className="container-app h-16 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-7">
+        <div className="container-app h-16 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
             <Link href="/inicio" className="group flex items-center gap-2.5" aria-label="NyxPlayer início">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -80,7 +80,7 @@ export function Header() {
               </span>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-0.5" aria-label="Principal">
+            <nav className="hidden min-w-0 lg:flex items-center gap-0.5 overflow-x-auto scrollbar-hide" aria-label="Principal">
               {site.nav.map(n => {
                 const isActive = active(n.href);
                 return (
@@ -89,7 +89,7 @@ export function Header() {
                     href={n.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "group relative px-3 py-2 text-[13px] font-medium rounded-lg inline-flex items-center gap-2 whitespace-nowrap transition-colors duration-300",
+                      "group relative shrink-0 px-2.5 py-2 text-[12.5px] font-medium rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors duration-300",
                       isActive ? "text-white" : "text-text-muted hover:text-white"
                     )}
                   >
@@ -97,7 +97,7 @@ export function Header() {
                     {n.label}
                     <span
                       className={cn(
-                        "absolute left-3 right-3 -bottom-[13px] h-[2px] rounded-full bg-brand-gradient transition-transform duration-300 ease-smooth",
+                        "absolute left-2.5 right-2.5 bottom-0 h-[2px] rounded-full bg-brand-gradient transition-transform duration-300 ease-smooth",
                         isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                       )}
                     />
@@ -107,7 +107,7 @@ export function Header() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               onClick={toggleLite}
               title={lite ? "Desativar modo leve" : "Ativar modo leve (TV box)"}
@@ -119,25 +119,24 @@ export function Header() {
             </button>
             <button
               onClick={() => setSearchOpen(true)}
-              className="hidden md:inline-flex items-center gap-2 h-10 pl-3 pr-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-text-muted hover:text-white hover:bg-white/[0.09] hover:border-white/15 transition-all duration-300 text-[13px]"
+              className="hidden md:inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white/[0.05] border border-white/[0.08] text-text-muted hover:text-white hover:bg-white/[0.09] hover:border-white/15 transition-all duration-300 text-[13px]"
               aria-label="Pesquisar"
             >
               <Search size={15} />
-              <span className="pr-6">Buscar…</span>
-              <kbd className="hidden lg:inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-text-dim">Ctrl K</kbd>
+              <span className="hidden 2xl:inline">Buscar…</span>
             </button>
             <button onClick={() => setSearchOpen(true)} className="md:hidden btn-icon" aria-label="Pesquisar"><Search size={18} /></button>
             {logged ? (
-              <Link href="/configuracoes" className="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white/[0.05] border border-white/[0.08] text-text-muted hover:text-white hover:bg-white/[0.09] transition text-[13px]" aria-label="Minha conta">
+              <Link href="/configuracoes" className="inline-flex items-center gap-2 h-10 px-2.5 sm:px-3 rounded-xl bg-white/[0.05] border border-white/[0.08] text-text-muted hover:text-white hover:bg-white/[0.09] transition text-[13px]" aria-label="Minha conta">
                 <UserRound size={16} /> <span className="hidden sm:inline">Minha conta</span>
               </Link>
             ) : (
-              <Link href="/login" className="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-brand-gradient text-white text-[13px] font-semibold shadow-glow hover:brightness-110 transition" aria-label="Entrar">
-                <LogIn size={16} /> Entrar
+              <Link href="/login" className="inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-xl bg-brand-gradient text-white text-[13px] font-semibold shadow-glow hover:brightness-110 transition" aria-label="Entrar">
+                <LogIn size={16} /> <span className="hidden sm:inline">Entrar</span>
               </Link>
             )}
-            <Link href="/calendario" className="hidden md:inline-flex btn-icon" aria-label="Calendário"><Calendar size={17} /></Link>
-            <Link href="/configuracoes" className="hidden md:inline-flex btn-icon" aria-label="Configurações"><Settings size={17} /></Link>
+            <Link href="/calendario" className="hidden xl:inline-flex btn-icon" aria-label="Calendário"><Calendar size={17} /></Link>
+            <Link href="/configuracoes" className="hidden xl:inline-flex btn-icon" aria-label="Configurações"><Settings size={17} /></Link>
             <button className="lg:hidden btn-icon" onClick={() => setOpen(v => !v)} aria-label="Menu" aria-expanded={open}>
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
