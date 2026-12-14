@@ -16,6 +16,10 @@ interface Props {
   options?: PlayerOptions;
   className?: string;
   onLoad?: () => void;
+  // Chamado quando o player informa a posicao (segundos) e a duracao.
+  onProgress?: (position: number, duration: number) => void;
+  // Chamado quando o video termina.
+  onEnded?: () => void;
 }
 
 // Sandbox do player: bloqueia pop-ups, anúncios em nova aba e redirecionamentos da página.
@@ -25,7 +29,7 @@ const SANDBOX_OFF = process.env.NEXT_PUBLIC_PLAYER_SANDBOX === 'off';
 const SANDBOX =
   'allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock';
 
-export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, title, options, className, onLoad }: Props) {
+export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, title, options, className, onLoad, onProgress, onEnded }: Props) {
   const [src, setSrc] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -75,6 +79,29 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
 
     return () => { alive = false; };
   }, [type, id, season, episode, playerUrl, options, attempt]);
+
+  // O player da BingeAPI avisa o tempo por postMessage. Assim guardamos o progresso
+  // no servidor, e nao so no aparelho.
+  useEffect(() => {
+    if (!onProgress && !onEnded) return;
+    const last = { at: 0 };
+    function onMessage(e: MessageEvent) {
+      const data = e.data as { source?: string; event?: string; info?: unknown } | null;
+      if (!data || data.source !== 'bingeapi_player') return;
+      if (data.event === 'time' && typeof data.info === 'number') {
+        const now = Date.now();
+        if (now - last.at < 5000) return;
+        last.at = now;
+        onProgress?.(data.info, 0);
+      }
+      if (data.event === 'duration' && typeof data.info === 'number') {
+        onProgress?.(0, data.info);
+      }
+      if (data.event === 'ended') onEnded?.();
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [onProgress, onEnded]);
 
   function reload() { setAttempt((n) => n + 1); }
 

@@ -5,6 +5,7 @@ import { Providers } from "@/components/layout/Providers";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { HideOn } from "@/components/layout/HideOn";
+import { TvMode } from "@/components/layout/TvMode";
 import { site } from "@/config/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -22,6 +23,10 @@ export const metadata: Metadata = {
     siteName: site.name,
   },
   icons: { icon: "/favicon.svg" },
+  manifest: "/manifest.webmanifest",
+  applicationName: site.name,
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: site.name },
+  themeColor: "#0b0d12",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -32,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${inter.variable} ${manrope.variable} antialiased`}>
         <Providers>
+          <TvMode />
           <div className="min-h-screen flex flex-col">
             <HideOn paths={["/", "/login"]}>
               <Header />

@@ -20,11 +20,12 @@ export interface MediaCardProps {
   subtitle?: string;
   href?: string;
   loading?: boolean;
+  dubbed?: boolean;
 }
 
 const kindLabel: Record<MediaKind, string> = { filme: "Filme", serie: "Série", anime: "Anime", dorama: "Dorama" };
 
-export function MediaCard({ id, kind, title, poster, image, rating, year, badge, className, progress, subtitle, href: hrefProp }: MediaCardProps) {
+export function MediaCard({ id, kind, title, poster, image, rating, year, badge, className, progress, subtitle, href: hrefProp, dubbed }: MediaCardProps) {
   const base = `/${kind === 'filme' ? 'filmes' : kind === 'serie' ? 'series' : kind === 'anime' ? 'animes' : 'doramas'}/${id}`;
   const params = new URLSearchParams();
   if (title && !title.startsWith('Carregando')) params.set('title', title);
@@ -75,6 +76,9 @@ export function MediaCard({ id, kind, title, poster, image, rating, year, badge,
           <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-md bg-black/55 px-1.5 py-1 text-[10px] font-semibold text-amber-300 ring-1 ring-white/10 backdrop-blur">
             <Star size={10} className="fill-amber-300" />{rating.toFixed(1)}
           </span>
+        )}
+        {dubbed && (
+          <span className="absolute top-3 left-3 rounded-md bg-emerald-400/90 px-1.5 py-1 text-[9px] font-bold uppercase tracking-[0.1em] text-emerald-950 shadow-lg">Dublado</span>
         )}
         {badge && !rating && (
           <span className="absolute bottom-3 left-3 rounded-md bg-black/55 px-1.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/85 ring-1 ring-white/10 backdrop-blur">{badge}</span>

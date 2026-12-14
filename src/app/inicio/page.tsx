@@ -12,12 +12,12 @@ import { imgUrl } from "@/lib/utils";
 import { isAdultText, isAdultChannel } from "@/lib/adult";
 import { TmdbDetails, Channel, SportEvent, CalendarItem } from "@/types";
 
-type CardItem = { id: string; title: string; image?: string; rating?: number; year?: string; href: string; badge?: string };
+type CardItem = { id: string; title: string; image?: string; rating?: number; year?: string; href: string; badge?: string; kind: "filme" | "serie" | "anime" | "dorama" };
 
 function mapDetail(d: TmdbDetails, kind: "filme" | "serie" | "anime" | "dorama"): CardItem {
   const title = d.title || d.name || "Sem título";
   const year = (d.release_date || d.first_air_date || "").slice(0, 4);
-  return { id: String(d.id), title, image: imgUrl(d.poster_path, "w500") || undefined, rating: d.vote_average, year, href: `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${d.id}`, badge: kind.toUpperCase() };
+  return { id: String(d.id), title, kind, image: imgUrl(d.poster_path, "w500") || undefined, rating: d.vote_average, year, href: `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${d.id}`, badge: kind.toUpperCase() };
 }
 
 async function enrich(kind: "filme" | "serie" | "anime" | "dorama", ids: string[], take = 14): Promise<CardItem[]> {
@@ -28,9 +28,9 @@ async function enrich(kind: "filme" | "serie" | "anime" | "dorama", ids: string[
     if (j?.ok && j.data) return mapDetail(j.data as TmdbDetails, kind);
     const label = kind === "filme" ? "Filme" : kind === "serie" ? "Série" : kind === "anime" ? "Anime" : "Dorama";
     const baseHref = (x: string) => `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${x}`;
-    return { id, title: `${label} #${id}`, href: baseHref(id), badge: kind.toUpperCase() } as CardItem;
+    return { id, title: `${label} #${id}`, kind, href: baseHref(id), badge: kind.toUpperCase() } as CardItem;
   }));
-  return results.map((r, i) => (r.status === "fulfilled" ? r.value : { id: pick[i], title: `${kind === "filme" ? "Filme" : kind === "serie" ? "Série" : kind === "anime" ? "Anime" : "Dorama"} #${pick[i]}`, href: `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${pick[i]}`, badge: kind.toUpperCase() }));
+  return results.map((r, i) => (r.status === "fulfilled" ? r.value : { id: pick[i], kind, title: `${kind === "filme" ? "Filme" : kind === "serie" ? "Série" : kind === "anime" ? "Anime" : "Dorama"} #${pick[i]}`, href: `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${pick[i]}`, badge: kind.toUpperCase() }));
 }
 
 function SectionHead({ title, href, icon }: { title: string; href?: string; icon?: React.ReactNode }) {
@@ -65,7 +65,81 @@ export default function InicioPage() {
   const [calendar, setCalendar] = useState<CalendarItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [continueCards, setContinueCards] = useState<ContinueCard[]>([]);
+  const [serverCards, setServerCards] = useState<ContinueCard[]>([]);
+  const [lists, setLists] = useState<{ id: string; title: string; note: string; cards: CardItem[] }[]>([]);
+  const [dubbedSet, setDubbedSet] = useState<Set<string>>(new Set());
   const hideAdult = settings.hideAdult;
+
+  // Continuar assistindo vindo do servidor (funciona em qualquer aparelho).
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await fetch('/api/library/progress', { cache: 'no-store' });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (!alive || !j?.ok || !Array.isArray(j.data)) return;
+        const baseHref = (k: string, id: string) => `/${k === 'filme' ? 'filmes' : k === 'serie' ? 'series' : k === 'anime' ? 'animes' : 'doramas'}/${id}`;
+        const cards: ContinueCard[] = j.data
+          .filter((e: { position: number; duration: number }) => !e.duration || e.position / e.duration < 0.95)
+          .slice(0, 12)
+          .map((e: { kind: 'filme' | 'serie' | 'anime' | 'dorama'; id: string; title?: string; poster?: string; season?: number; episode?: number; position: number; duration: number }) => {
+            const pct = e.duration > 0 ? Math.min(99, Math.round((e.position / e.duration) * 100)) : 0;
+            const qs = new URLSearchParams();
+            if (e.season) { qs.set('s', String(e.season)); qs.set('e', String(e.episode || 1)); }
+            qs.set('play', '1');
+            return {
+              key: `srv-${e.kind}-${e.id}`,
+              id: e.id,
+              title: e.title || `${e.kind === 'filme' ? 'Filme' : e.kind === 'serie' ? 'Série' : e.kind === 'anime' ? 'Anime' : 'Dorama'} #${e.id}`,
+              image: e.poster ? imgUrl(e.poster, 'w500') || e.poster : undefined,
+              href: `${baseHref(e.kind, e.id)}?${qs.toString()}`,
+              kind: e.kind,
+              progress: pct,
+              subtitle: e.season ? `T${e.season} · E${e.episode || 1}` : undefined,
+            };
+          });
+        if (alive) setServerCards(cards);
+      } catch { /* sem conta: segue lista local */ }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  // Listas do editor, com curadoria escrita a mao.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await fetch('/api/curadoria');
+        const j = await r.json();
+        if (!alive || !j?.ok) return;
+        if (Array.isArray(j.data?.dubbed)) {
+          setDubbedSet(new Set(j.data.dubbed.map((d: { kind: string; id: string }) => `${d.kind}:${d.id}`)));
+        }
+        if (!Array.isArray(j.data?.lists)) return;
+        const built = await Promise.all(
+          j.data.lists.map(async (l: { id: string; title: string; note: string; items: { kind: 'filme' | 'serie' | 'anime' | 'dorama'; id: string }[] }) => {
+            const cards = (await Promise.all(l.items.map(async (it) => {
+              try {
+                const res = await fetch(`/api/tmdb/details?kind=${it.kind}&id=${encodeURIComponent(it.id)}`, { cache: 'no-store' });
+                const det = await res.json();
+                if (!det?.ok || !det.data) return null;
+                return mapDetail(det.data as TmdbDetails, it.kind);
+              } catch { return null; }
+            }))).filter(Boolean) as CardItem[];
+            return { id: l.id, title: l.title, note: l.note, cards };
+          })
+        );
+        if (alive) setLists(built.filter((l) => l.cards.length > 0));
+      } catch { /* sem listas */ }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const allContinue = [
+    ...serverCards,
+    ...continueCards.filter((c) => !serverCards.some((s) => s.kind === c.kind && s.id === c.id)),
+  ];
 
   useEffect(() => {
     let alive = true;
@@ -157,11 +231,11 @@ export default function InicioPage() {
     <div className="pb-10">
       {loading && !hero ? <HeroSkeleton /> : hero ? <HeroBanner item={hero} /> : null}
 
-      {continueCards.length > 0 && (
+      {allContinue.length > 0 && (
         <section className="section">
-          <SectionHead title="Continuar assistindo" icon={<Play size={18} className="fill-brand-light/20" />} />
+          <SectionHead title="Continuar de onde parou" icon={<Play size={18} className="fill-brand-light/20" />} />
           <MediaCarousel>
-            {continueCards.map((h) => (
+            {allContinue.map((h) => (
               <CarouselItem key={h.key}>
                 <MediaCard id={h.id} title={h.title} image={h.image} href={h.href} kind={h.kind} progress={h.progress} subtitle={h.subtitle} />
               </CarouselItem>
@@ -169,6 +243,20 @@ export default function InicioPage() {
           </MediaCarousel>
         </section>
       )}
+
+      {lists.map((l) => (
+        <section key={l.id} className="section">
+          <SectionHead title={l.title} icon={<span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]" />} />
+          <p className="container-app -mt-3 mb-4 text-sm text-text-muted">{l.note}</p>
+          <MediaCarousel>
+            {l.cards.map((m) => (
+              <CarouselItem key={`${l.id}-${m.id}`}>
+                <MediaCard {...m} dubbed={dubbedSet.has(`${m.kind}:${m.id}`)} />
+              </CarouselItem>
+            ))}
+          </MediaCarousel>
+        </section>
+      ))}
 
       <section className="section">
         <SectionHead title="Filmes em destaque" href="/filmes" icon={<span className="h-2 w-2 rounded-full bg-brand shadow-[0_0_12px_rgba(229,9,69,0.9)]" />} />

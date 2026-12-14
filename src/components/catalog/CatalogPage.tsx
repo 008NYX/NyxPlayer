@@ -19,7 +19,22 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
   const [visible, setVisible] = useState(PAGE);
   const [q, setQ] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [dubbed, setDubbed] = useState<Set<string>>(new Set());
+  const [onlyDubbed, setOnlyDubbed] = useState(false);
+  const [minRating, setMinRating] = useState(0);
+  const [year, setYear] = useState("");
   const abortRef = useRef<AbortController | null>(null);
+
+  // Titulos com dublagem em portugues, marcados na curadoria do site.
+  useEffect(() => {
+    fetch('/api/curadoria')
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j?.ok || !Array.isArray(j.data?.dubbed)) return;
+        setDubbed(new Set(j.data.dubbed.map((d: { kind: string; id: string }) => `${d.kind}:${d.id}`)));
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch(`/api/superflix/genres?category=${kind}`).then(r => r.json()).then(j => { if (j.ok) setGenres(j.data || []); }).catch(() => {});
@@ -38,20 +53,38 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
       .finally(() => setLoadingIds(false));
   }, [kind, genre]);
 
+  const years = useMemo(() => {
+    const set = new Set<string>();
+    Object.values(details).forEach((d) => {
+      if (d && typeof d === 'object') {
+        const y = (d.release_date || d.first_air_date || '').slice(0, 4);
+        if (y) set.add(y);
+      }
+    });
+    return [...set].sort((a, b) => Number(b) - Number(a)).slice(0, 40);
+  }, [details]);
+
   const filtered = useMemo(() => {
     const hideAdult = !!settings.hideAdult;
     const s = q.trim().toLowerCase();
     return ids.filter((id) => {
+      if (onlyDubbed && !dubbed.has(`${kind}:${id}`)) return false;
       const d = details[id];
       const det = d && typeof d === 'object' ? d : null;
       if (hideAdult) {
         if (det && ((det as any).adult || isAdultText(det.title || det.name || ''))) return false;
       }
+      if (det) {
+        if (minRating > 0 && (det.vote_average || 0) < minRating) return false;
+        if (year && (det.release_date || det.first_air_date || '').slice(0, 4) !== year) return false;
+      } else if (minRating > 0 || year) {
+        return false; // ainda sem dados: espera o detalhe chegar
+      }
       if (!s) return true;
       if (det) return (det.title || det.name || '').toLowerCase().includes(s) || id.includes(s);
       return id.includes(s);
     });
-  }, [ids, q, details, settings.hideAdult]);
+  }, [ids, q, details, settings.hideAdult, onlyDubbed, dubbed, minRating, year, kind]);
 
   const slice = filtered.slice(0, visible);
 
@@ -118,6 +151,35 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
             )}
           </div>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
+          <button
+            onClick={() => { setOnlyDubbed((v) => !v); setVisible(PAGE); }}
+            className={onlyDubbed ? 'chip chip-active' : 'chip'}
+            title="Só títulos com áudio em português"
+          >
+            Só dublados
+          </button>
+          <select
+            value={minRating}
+            onChange={(e) => { setMinRating(Number(e.target.value)); setVisible(PAGE); }}
+            className="h-9 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 text-xs text-white outline-none focus:border-brand/50"
+            aria-label="Nota mínima"
+          >
+            <option value={0}>Qualquer nota</option>
+            <option value={6}>Nota 6+</option>
+            <option value={7}>Nota 7+</option>
+            <option value={8}>Nota 8+</option>
+          </select>
+          <select
+            value={year}
+            onChange={(e) => { setYear(e.target.value); setVisible(PAGE); }}
+            className="h-9 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 text-xs text-white outline-none focus:border-brand/50"
+            aria-label="Ano"
+          >
+            <option value="">Qualquer ano</option>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </div>
         <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
           <button onClick={() => { setGenre(''); setVisible(PAGE); }} className={genre === '' ? 'chip chip-active' : 'chip'}>Todos</button>
           {genres.map(g => (
@@ -157,6 +219,7 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
                   key={id}
                   id={id}
                   kind={kind}
+                  dubbed={dubbed.has(`${kind}:${id}`)}
                   title={det ? (det.title || det.name || fallbackTitle) : (d === 'err' ? fallbackTitle : 'Carregando...')}
                   poster={det?.poster_path || det?.backdrop_path || undefined}
                   year={det ? (det.release_date || det.first_air_date || '').slice(0, 4) : undefined}

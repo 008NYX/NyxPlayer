@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Play, Star, Calendar, Clock, Plus, Check, ChevronLeft, Clapperboard } from "lucide-react";
+import { Play, Star, Calendar, Clock, Plus, Check, ChevronLeft, Clapperboard, CheckCircle2, Languages } from "lucide-react";
 import { MediaPlayer } from "@/components/player/MediaPlayer";
 import { useHistory } from "@/hooks/useHistory";
 import { imgUrl, yearOf, formatRuntime, cn } from "@/lib/utils";
@@ -27,6 +27,74 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   const [loadingSeason, setLoadingSeason] = useState(false);
   const [showPlayer, setShowPlayer] = useState(sp.get("play") === "1");
   const { add, has, toggle } = useHistory();
+
+  // Biblioteca no servidor: episodios vistos e posicao salva.
+  const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
+  const [isDubbed, setIsDubbed] = useState(false);
+  const [savedPos, setSavedPos] = useState(0);
+  const lastSave = useRef(0);
+  const duration = useRef(0);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    let alive = true;
+    (async () => {
+      try {
+        const [wRes, pRes, cRes] = await Promise.all([
+          fetch('/api/library/watched', { cache: 'no-store' }),
+          fetch('/api/library/progress', { cache: 'no-store' }),
+          fetch('/api/curadoria'),
+        ]);
+        const [wJ, pJ, cJ] = await Promise.all([wRes.json(), pRes.json(), cRes.json()]);
+        if (!alive) return;
+        if (wJ?.ok && Array.isArray(wJ.data)) {
+          setWatchedKeys(new Set(wJ.data.map((e: { kind: string; id: string; season?: number; episode?: number }) => `${e.kind}:${e.id}:${e.season || 0}:${e.episode || 0}`)));
+        }
+        if (pJ?.ok && Array.isArray(pJ.data)) {
+          const mine = pJ.data.find((e: { kind: string; id: string }) => e.kind === kind && e.id === id);
+          if (mine?.position) setSavedPos(Math.floor(mine.position));
+        }
+        if (cJ?.ok && Array.isArray(cJ.data?.dubbed)) {
+          setIsDubbed(cJ.data.dubbed.some((d: { kind: string; id: string }) => d.kind === kind && String(d.id) === String(id)));
+        }
+      } catch { /* segue sem a biblioteca */ }
+    })();
+    return () => { alive = false; };
+  }, [authenticated, kind, id]);
+
+  // Salva a posicao no servidor no maximo a cada 15 s.
+  const reportProgress = (position: number, dur: number) => {
+    if (dur > 0) duration.current = dur;
+    if (!position) return;
+    const now = Date.now();
+    if (now - lastSave.current < 15000) return;
+    lastSave.current = now;
+    fetch('/api/library/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind, id, title, poster: data?.poster_path || undefined,
+        season: isSeries ? seasonNum : undefined,
+        episode: isSeries ? episodeNum : undefined,
+        position, duration: dur > 0 ? dur : duration.current,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+
+  async function markWatched(season?: number, episode?: number) {
+    const key = `${kind}:${id}:${season || 0}:${episode || 0}`;
+    setWatchedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+    await fetch('/api/library/watched', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, id, season, episode }),
+    }).catch(() => {});
+  }
 
   useEffect(() => { setSeasonNum(urlSeason); setEpisodeNum(urlEpisode); if (sp.get("play") === "1") setShowPlayer(true); }, [urlSeason, urlEpisode, sp]);
 
@@ -101,6 +169,16 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
                 {isSeries && data?.number_of_seasons ? <span className="rounded-full bg-white/[0.06] px-3 py-1.5 ring-1 ring-white/10">{data.number_of_seasons} temporada{data.number_of_seasons > 1 ? "s" : ""}</span> : null}
               </div>
               {genres.length > 0 && <div className="flex flex-wrap gap-2 mt-4">{genres.map(g => <span key={g} className="chip !cursor-default">{g}</span>)}</div>}
+              {isDubbed && (
+                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/12 border border-emerald-300/30 px-3 py-1.5 text-[12px] font-semibold text-emerald-300">
+                  <Languages size={13} /> Dublado em português
+                </div>
+              )}
+              {savedPos > 60 && (
+                <p className="mt-3 text-[13px] text-text-muted">
+                  Você parou em {Math.floor(savedPos / 60)}:{String(savedPos % 60).padStart(2, '0')}. O player continua daí.
+                </p>
+              )}
               <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-[#cfd5df]">{overview}</p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <button onClick={() => play()} className="btn-primary px-6 py-3 text-[15px]"><Play size={18} className="fill-white" /> {authenticated ? (isSeries ? "Assistir agora" : "Assistir") : "Entrar para assistir"}</button>
@@ -134,7 +212,15 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
             <Link href="/login" className="btn-primary mt-6 mx-auto"><Play size={18} className="fill-white" /> Fazer login</Link>
           </div>
         ) : showPlayer ? (
-          <MediaPlayer type={playerType(kind)} id={id} season={isSeries ? seasonNum : undefined} episode={isSeries ? episodeNum : undefined} title={title} />
+          <MediaPlayer
+            type={playerType(kind)}
+            id={id}
+            season={isSeries ? seasonNum : undefined}
+            episode={isSeries ? episodeNum : undefined}
+            title={title}
+            onProgress={reportProgress}
+            onEnded={() => { void markWatched(isSeries ? seasonNum : undefined, isSeries ? episodeNum : undefined); }}
+          />
         ) : (
           <div className="rounded-xl border border-line bg-bg-card/60 p-10 md:p-16 text-center">
             <div className="w-16 h-16 mx-auto rounded-full bg-brand/15 border border-brand/30 grid place-items-center mb-4">
@@ -182,6 +268,20 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
                       <div className="flex items-start justify-between gap-3">
                         <h3 className={cn("font-semibold text-sm sm:text-base line-clamp-1", active ? "text-brand-light" : "text-white")}>{ep.episode_number}. {ep.name || `Episódio ${ep.episode_number}`}</h3>
                         {ep.runtime ? <span className="text-xs text-text-dim shrink-0">{ep.runtime} min</span> : null}
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        {watchedKeys.has(`${kind}:${id}:${seasonNum}:${ep.episode_number}`) && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/12 border border-emerald-300/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"><CheckCircle2 size={11} /> Visto</span>
+                        )}
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(ev) => { ev.stopPropagation(); ev.preventDefault(); void markWatched(seasonNum, ep.episode_number); }}
+                          onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.stopPropagation(); ev.preventDefault(); void markWatched(seasonNum, ep.episode_number); } }}
+                          className="cursor-pointer rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-text-muted transition hover:border-white/25 hover:text-white"
+                        >
+                          {watchedKeys.has(`${kind}:${id}:${seasonNum}:${ep.episode_number}`) ? 'Desmarcar' : 'Já assisti'}
+                        </span>
                       </div>
                       <p className="text-xs sm:text-sm text-text-muted mt-1.5 line-clamp-2">{ep.overview || "Descrição indisponível para este episódio."}</p>
                     </div>
