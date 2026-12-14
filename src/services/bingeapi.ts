@@ -1,0 +1,38 @@
+// BingeAPI: player por embed, com IDs do TMDB (os mesmos IDs do catalogo SuperFlix).
+// Docs: https://bingeapi.com/docs/
+// Rotas: /embed/movie/{tmdb} e /embed/tv/{tmdb}/{temporada}/{episodio}
+// Diferenca para o APIPlayer: legenda em portugues (pt-BR) ligada por padrao,
+// com busca automatica no OpenSubtitles quando o servidor nao tem a faixa.
+// O player nao tem anuncios, nao abre pop-up e nao navega a pagina de fora.
+
+const BASE = (process.env.BINGEAPI_BASE || 'https://bingeapi.st').replace(/\/+$/, '');
+
+export function buildBingeApiUrl(
+  kind: 'filme' | 'serie',
+  id: string,
+  season?: number,
+  episode?: number,
+  options?: { color?: string }
+): string {
+  const path =
+    kind === 'filme'
+      ? `/embed/movie/${encodeURIComponent(id)}`
+      : `/embed/tv/${encodeURIComponent(id)}/${Math.max(1, season || 1)}/${Math.max(1, episode || 1)}`;
+
+  const q = new URLSearchParams();
+  // Sem autoplay: o video espera o clique, mas ja com som (autoplay muta o player).
+  q.set('autoplay', '0');
+  // Retoma de onde parou no mesmo aparelho (padrao do player; aqui fica explicito).
+  q.set('resume', 'auto');
+  // Legenda em portugues do Brasil ligada por padrao.
+  q.set('sub_lang', 'pob');
+  // Se o servidor nao tiver legenda PT, busca as mais baixadas no OpenSubtitles.
+  q.set('sub_os', '1');
+  // Visual escuro e sem menu do botao direito.
+  q.set('theme', 'dark');
+  q.set('right_click', '0');
+  // Reaproveita a cor de destaque escolhida em Configuracoes.
+  if (options?.color) q.set('color', options.color);
+
+  return `${BASE}${path}?${q.toString()}`;
+}

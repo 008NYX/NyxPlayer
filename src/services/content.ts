@@ -5,6 +5,7 @@
 import * as sf from './superflix';
 import * as sb from './streambetter';
 import * as ap from './apiplayer';
+import * as ba from './bingeapi';
 import { parseXmltv } from '@/lib/xmltv';
 import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
 
@@ -15,8 +16,12 @@ export const isStreambetter = PROVIDER === 'streambetter';
 
 // Player separado do catalogo: o catálogo segue no SuperFlix, mas o vídeo pode
 // sair do APIPlayer. Troque com PLAYER_PROVIDER=apiplayer no ambiente.
-export const PLAYER_PROVIDER: 'superflix' | 'apiplayer' =
-  (process.env.PLAYER_PROVIDER || 'superflix').toLowerCase() === 'apiplayer' ? 'apiplayer' : 'superflix';
+// PLAYER_PROVIDER=bingeapi   -> BingeAPI (legenda PT-BR por padrao)
+// PLAYER_PROVIDER=apiplayer  -> APIPlayer
+// PLAYER_PROVIDER=superflix  -> player do SuperFlix
+const PLAYER_ENV = (process.env.PLAYER_PROVIDER || 'bingeapi').toLowerCase();
+export const PLAYER_PROVIDER: 'superflix' | 'apiplayer' | 'bingeapi' =
+  PLAYER_ENV === 'apiplayer' ? 'apiplayer' : PLAYER_ENV === 'superflix' ? 'superflix' : 'bingeapi';
 
 export interface GuideChannel { id: string; name: string; icon?: string }
 export interface GuideProgramme { channel: string; start: string; stop?: string; title: string; desc?: string; category?: string; icon?: string }
@@ -94,7 +99,9 @@ export function buildPlayerUrl(
 ): string {
   return isStreambetter
     ? sb.buildSBPlayerUrl(kind, id, season, episode)
-    : PLAYER_PROVIDER === 'apiplayer'
-      ? ap.buildApiPlayerUrl(kind, id, season, episode, options)
-      : sf.buildPlayerUrl(kind, id, season, episode, options);
+    : PLAYER_PROVIDER === 'bingeapi'
+      ? ba.buildBingeApiUrl(kind, id, season, episode, options)
+      : PLAYER_PROVIDER === 'apiplayer'
+        ? ap.buildApiPlayerUrl(kind, id, season, episode, options)
+        : sf.buildPlayerUrl(kind, id, season, episode, options);
 }
