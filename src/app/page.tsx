@@ -302,7 +302,7 @@ export default function Landing() {
         </div>
 
         <p className="mt-4 text-xs text-text-dim">
-          No celular, pode aparecer o aviso de "instalar de fonte desconhecida". É normal em APK fora da loja: autorize a instalação.
+          No celular, pode aparecer o aviso de instalar de fonte desconhecida. É normal em APK fora da loja: autorize a instalação.
         </p>
       </section>
 
