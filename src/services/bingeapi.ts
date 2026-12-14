@@ -7,6 +7,10 @@
 
 const BASE = (process.env.BINGEAPI_BASE || 'https://bingeapi.st').replace(/\/+$/, '');
 
+// Servidor que traz o audio dublado em portugues. 95 = Regulus.
+// Os outros servidores continuam como reserva, na ordem do player.
+const DEFAULT_SERVERS = (process.env.BINGEAPI_SERVERS || '95').trim();
+
 export function buildBingeApiUrl(
   kind: 'filme' | 'serie',
   id: string,
@@ -22,6 +26,8 @@ export function buildBingeApiUrl(
   const q = new URLSearchParams();
   // Sem autoplay: o video espera o clique, mas ja com som (autoplay muta o player).
   q.set('autoplay', '0');
+  // Regulus primeiro: e o servidor que tem audio em portugues.
+  if (DEFAULT_SERVERS) q.set('servers', DEFAULT_SERVERS);
   // Retoma de onde parou no mesmo aparelho (padrao do player; aqui fica explicito).
   q.set('resume', 'auto');
   // Legenda em portugues do Brasil ligada por padrao.
