@@ -13,7 +13,8 @@ const schema = z.object({
 });
 
 function readEnvSecret(name: string): string | undefined {
-  const raw = process.env[name] ?? process.env[`NEXT_PUBLIC_${name}`];
+  // Nunca ler NEXT_PUBLIC_*: variáveis públicas vão para o navegador.
+  const raw = process.env[name];
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
@@ -21,8 +22,16 @@ function readEnvSecret(name: string): string | undefined {
   return unquoted || undefined;
 }
 
-function sameSecret(input: string, secret: string): boolean {
-  return input.normalize('NFKC').trim() === secret.normalize('NFKC').trim();
+// Comparação em tempo constante: não vaza o tamanho nem o prefixo da senha.
+async function sameSecret(input: string, secret: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const a = await crypto.subtle.digest('SHA-256', enc.encode(input.normalize('NFKC').trim()));
+  const b = await crypto.subtle.digest('SHA-256', enc.encode(secret.normalize('NFKC').trim()));
+  const x = new Uint8Array(a);
+  const y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
 }
 
 function isHttps(req: NextRequest): boolean {
@@ -51,7 +60,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { password, deviceId = '' } = parsed.data;
-  if (!sameSecret(password, secret)) {
+  if (!(await sameSecret(password, secret))) {
     return NextResponse.json({ ok: false, error: 'Senha incorreta.' }, { status: 401 });
   }
 

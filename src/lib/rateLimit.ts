@@ -23,3 +23,13 @@ export function rateLimit(key: string, limit: number, windowMs: number): { ok: b
 export function resetRateLimit(key: string): void {
   buckets.delete(key);
 }
+
+// IP do visitante atrás da Vercel. Usa apenas o primeiro valor do cabeçalho.
+export function clientIp(req: { headers: { get(name: string): string | null } }): string {
+  const raw =
+    req.headers.get('x-real-ip') ||
+    req.headers.get('x-forwarded-for') ||
+    '';
+  const ip = raw.split(',')[0].trim();
+  return ip || 'desconhecido';
+}
