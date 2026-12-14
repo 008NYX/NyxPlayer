@@ -47,3 +47,7 @@ android/debug.keystore
 android/NyxPlayer.apk
 android-icon-512.png
 android/*.apk.idsig
+
+# artefatos de compilacao do APK
+android/build-phone/
+android/build-tv/
