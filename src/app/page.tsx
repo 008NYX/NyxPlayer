@@ -80,14 +80,14 @@ export default function Landing() {
 
       {/* Destaque */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden">
           {/* Imagem de fundo: sala de cinema escura */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/bg/cinema.jpg" alt="" aria-hidden className="h-full w-full object-cover object-center opacity-70" />
           <div className="absolute inset-0 bg-[#080a0f]/35" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#080a0f]/20 via-[#080a0f]/55 to-[#080a0f]" />
         </div>
-        <div className="container-app pt-16 pb-20 md:pt-24 md:pb-28 text-center">
+        <div className="relative container-app pt-16 pb-20 md:pt-24 md:pb-28 text-center">
           <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-light border border-brand/30 bg-brand/10 rounded-full px-3 py-1.5">
             <Star size={13} /> Streaming completo, sem complicação
           </span>
