@@ -29,7 +29,7 @@ body::before {
   content: '';
   position: fixed; inset: 0; z-index: -2;
   background:
-    linear-gradient(180deg, rgba(8,9,13,0.86) 0%, rgba(8,9,13,0.94) 55%, #08090d 100%),
+    linear-gradient(180deg, rgba(8,9,13,0.78) 0%, rgba(8,9,13,0.9) 55%, #08090d 100%),
     url('/bg/texture.jpg') center / cover no-repeat;
   pointer-events: none;
 }
