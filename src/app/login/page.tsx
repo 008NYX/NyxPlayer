@@ -41,7 +41,7 @@ function LoginForm() {
   return (
     <form onSubmit={submit} className="surface p-7 space-y-5 animate-popIn">
       <div>
-        <p className="eyebrow mb-2 text-brand-light"><span className="h-px w-7 bg-brand-gradient" />Acesso</p>
+        <p className="eyebrow mb-2 text-brand-light"><span className="h-px w-7 bg-brand" />Acesso</p>
         <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-white">Entrar na sua conta</h1>
         <p className="mt-2 text-[13px] leading-relaxed text-text-muted">Use o usuário e a senha criados pelo administrador.</p>
       </div>
@@ -93,7 +93,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-sm">
         <div className="mb-7 flex items-center justify-center gap-2.5 animate-fadeUp">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/favicon.svg" alt="NyxPlayer" width={40} height={40} className="h-10 w-10 rounded-xl shadow-glow" />
+          <img src="/favicon.svg" alt="NyxPlayer" width={40} height={40} className="h-10 w-10 rounded-lg" />
           <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-white">Nyx<span className="text-brand-light">Player</span></span>
         </div>
         <Suspense fallback={<div className="surface p-6 text-sm text-text-muted">Carregando…</div>}>

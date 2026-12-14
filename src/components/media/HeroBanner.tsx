@@ -35,7 +35,7 @@ export function HeroBanner({ item }: { item: HeroItem }) {
         <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="max-w-2xl">
             <p className="animate-rise eyebrow mb-4 text-brand-light">
-              <span className="h-px w-9 bg-brand-gradient" />
+              <span className="h-px w-9 bg-brand" />
               Destaque · {kindText[item.kind]}
             </p>
 

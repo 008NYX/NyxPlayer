@@ -120,7 +120,7 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
     <div className="container-app pt-28 pb-20">
       <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
-          <p className="eyebrow mb-3 text-brand-light"><span className="h-px w-8 bg-brand-gradient" />Catálogo</p>
+          <p className="eyebrow mb-3 text-brand-light"><span className="h-px w-8 bg-brand" />Catálogo</p>
           <h1 className="font-display text-4xl font-extrabold tracking-[-0.035em] text-white md:text-5xl">{title}</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-text-muted">{subtitle}</p>
         </div>

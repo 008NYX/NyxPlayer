@@ -17,15 +17,14 @@ const config: Config = {
         display: ["var(--font-display)", "var(--font-inter)", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        card: "0 1px 0 rgba(255,255,255,0.04) inset, 0 22px 45px -28px rgba(0,0,0,0.9)",
-        glow: "0 0 0 1px rgba(229,9,69,0.32), 0 10px 34px -12px rgba(229,9,69,0.45)",
-        lift: "0 30px 60px -30px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.07)",
-        ring: "0 0 0 1px rgba(255,61,110,0.5), 0 20px 45px -14px rgba(229,9,69,0.45)",
-        edge: "0 0 0 1px rgba(255,255,255,0.06), 0 40px 80px -40px rgba(0,0,0,1)",
+        card: "0 1px 0 rgba(255,255,255,0.03) inset, 0 14px 30px -24px rgba(0,0,0,0.8)",
+        glow: "0 10px 24px -16px rgba(0,0,0,0.85)",
+        lift: "0 18px 34px -24px rgba(0,0,0,0.9)",
+        ring: "0 12px 26px -16px rgba(0,0,0,0.9)",
+        edge: "0 0 0 1px rgba(255,255,255,0.06), 0 24px 50px -34px rgba(0,0,0,1)",
       },
       backgroundImage: {
-        "hero-vignette": "radial-gradient(120% 80% at 50% 0%, transparent 40%, rgba(6,7,10,0.85) 100%)",
-        "brand-gradient": "linear-gradient(135deg, #ff2d62 0%, #e50945 45%, #8b1bd6 100%)",
+        "hero-vignette": "linear-gradient(180deg, transparent 35%, rgba(6,7,10,0.9) 100%)",
       },
       keyframes: {
         fadeUp: { "0%": { opacity: "0", transform: "translateY(10px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },

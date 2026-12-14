@@ -51,7 +51,7 @@ export default function Landing() {
         <div className="container-app h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2" aria-label="NyxPlayer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="w-8 h-8 rounded-xl shadow-glow" />
+            <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="w-8 h-8 rounded-lg" />
             <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-white">
               Nyx<span className="text-gradient">Player</span>
             </span>
@@ -80,7 +80,13 @@ export default function Landing() {
 
       {/* Destaque */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_50%_0%,rgba(229,9,20,0.22),transparent_70%)]" />
+        <div className="absolute inset-0 -z-10 overflow-hidden">
+          {/* Imagem de fundo: sala de cinema escura */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/bg/cinema.jpg" alt="" aria-hidden className="h-full w-full object-cover opacity-45" />
+          <div className="absolute inset-0 bg-[#080a0f]/60" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#080a0f]/30 via-[#080a0f]/70 to-[#080a0f]" />
+        </div>
         <div className="container-app pt-16 pb-20 md:pt-24 md:pb-28 text-center">
           <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-light border border-brand/30 bg-brand/10 rounded-full px-3 py-1.5">
             <Star size={13} /> Streaming completo, sem complicação
@@ -137,7 +143,7 @@ export default function Landing() {
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger">
           {services.map((s) => (
-            <div key={s.title} className="surface card-glow p-6">
+            <div key={s.title} className="surface p-6">
               <span className="w-11 h-11 rounded-xl bg-brand/15 border border-brand/25 grid place-items-center">
                 <s.icon size={20} className="text-brand-light" />
               </span>
@@ -165,7 +171,7 @@ export default function Landing() {
             {plans.map((plan) => (
               <div
                 key={plan.id}
-                className={`surface p-6 flex flex-col relative ${plan.highlight ? 'border-brand/50 shadow-glow' : ''}`}
+                className={`surface p-6 flex flex-col relative ${plan.highlight ? 'border-brand/50' : ''}`}
               >
                 {plan.badge && (
                   <span
@@ -228,7 +234,7 @@ export default function Landing() {
         <div className="mt-10 grid gap-4 md:grid-cols-3 stagger">
           {steps.map((s) => (
             <div key={s.n} className="surface p-6">
-              <span className="w-9 h-9 rounded-full bg-brand-gradient grid place-items-center text-sm font-bold text-white">
+              <span className="w-9 h-9 rounded-full bg-brand grid place-items-center text-sm font-bold text-white">
                 {s.n}
               </span>
               <h3 className="mt-4 font-bold">{s.title}</h3>

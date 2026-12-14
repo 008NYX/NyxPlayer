@@ -168,7 +168,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
               {poster ? <Image src={poster} alt={title} width={400} height={600} unoptimized className="w-full h-auto object-cover" /> : <div className="aspect-[2/3] grid place-items-center text-text-dim"><Clapperboard size={36} /></div>}
             </div>
             <div className="max-w-2xl">
-              <p className="eyebrow mb-3 text-brand-light"><span className="h-px w-8 bg-brand-gradient" />{kindLabel(kind)}</p>
+              <p className="eyebrow mb-3 text-brand-light"><span className="h-px w-8 bg-brand" />{kindLabel(kind)}</p>
               <h1 className="font-display text-3xl font-extrabold leading-[1.02] tracking-[-0.035em] text-white sm:text-4xl md:text-5xl">{title}</h1>
               <div className="mt-5 flex flex-wrap items-center gap-2.5 text-[13px] text-text-muted">
                 {rating && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 font-semibold text-amber-300 ring-1 ring-white/10"><Star size={13} className="fill-amber-300" /> {rating}</span>}

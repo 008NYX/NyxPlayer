@@ -59,11 +59,10 @@ export function Header() {
         className={cn(
           "fixed top-0 inset-x-0 z-50 transition-all duration-500 ease-smooth",
           solid || open
-            ? "bg-[#08090e]/80 backdrop-blur-2xl border-b border-white/[0.07] shadow-[0_24px_60px_-40px_rgba(0,0,0,1)]"
-            : "bg-gradient-to-b from-black/60 via-black/10 to-transparent border-b border-transparent"
+            ? "bg-[#0a0b0f]/90 backdrop-blur-xl border-b border-white/[0.07]"
+            : "bg-gradient-to-b from-black/55 to-transparent border-b border-transparent"
         )}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent opacity-70" />
         <div className="container-app h-16 flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <Link href="/inicio" className="group flex items-center gap-2.5" aria-label="NyxPlayer início">
@@ -73,7 +72,7 @@ export function Header() {
                 alt="NyxPlayer"
                 width={34}
                 height={34}
-                className="w-[34px] h-[34px] rounded-[11px] shadow-glow transition-transform duration-500 ease-smooth group-hover:scale-105"
+                className="w-[34px] h-[34px] rounded-[9px]"
               />
               <span className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-white">
                 Nyx<span className="text-brand-light">Player</span>
@@ -99,7 +98,7 @@ export function Header() {
                     {n.label}
                     <span
                       className={cn(
-                        "absolute left-2.5 right-2.5 bottom-0 h-[2px] rounded-full bg-brand-gradient transition-transform duration-300 ease-smooth",
+                        "absolute left-2.5 right-2.5 bottom-0 h-[2px] rounded-full bg-brand transition-transform duration-300 ease-smooth",
                         isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                       )}
                     />
@@ -133,7 +132,7 @@ export function Header() {
                 <UserRound size={16} /> <span className="hidden sm:inline">Minha conta</span>
               </Link>
             ) : (
-              <Link href="/login" className="inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-xl bg-brand-gradient text-white text-[13px] font-semibold shadow-glow hover:brightness-110 transition" aria-label="Entrar">
+              <Link href="/login" className="inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-lg bg-brand text-white text-[13px] font-semibold hover:bg-[#f2124f] transition-colors" aria-label="Entrar">
                 <LogIn size={16} /> <span className="hidden sm:inline">Entrar</span>
               </Link>
             )}
