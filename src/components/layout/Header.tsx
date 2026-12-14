@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Search, X, Play, Tv, Film, Clapperboard, Sparkles, Heart, Radio, Calendar, Settings, Zap, Layers } from "lucide-react";
+import { Menu, Search, X, Play, Tv, Film, Clapperboard, Sparkles, Heart, Radio, Calendar, Settings, Zap, Layers, LogIn, UserRound } from "lucide-react";
 import { isLite, toggleLite } from "@/lib/lite";
 import { site } from "@/config/site";
 import { cn } from "@/lib/utils";
@@ -20,8 +20,19 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [lite, setLiteState] = useState(false);
+  const [logged, setLogged] = useState(false);
 
   useEffect(() => { setLiteState(isLite()); }, []);
+
+  // Só mostra o botão certo: entrar ou minha conta.
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (alive) setLogged(Boolean(j?.ok)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [path]);
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 12);
@@ -116,6 +127,15 @@ export function Header() {
               <kbd className="hidden lg:inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-text-dim">Ctrl K</kbd>
             </button>
             <button onClick={() => setSearchOpen(true)} className="md:hidden btn-icon" aria-label="Pesquisar"><Search size={18} /></button>
+            {logged ? (
+              <Link href="/configuracoes" className="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white/[0.05] border border-white/[0.08] text-text-muted hover:text-white hover:bg-white/[0.09] transition text-[13px]" aria-label="Minha conta">
+                <UserRound size={16} /> <span className="hidden sm:inline">Minha conta</span>
+              </Link>
+            ) : (
+              <Link href="/login" className="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-brand-gradient text-white text-[13px] font-semibold shadow-glow hover:brightness-110 transition" aria-label="Entrar">
+                <LogIn size={16} /> Entrar
+              </Link>
+            )}
             <Link href="/calendario" className="hidden md:inline-flex btn-icon" aria-label="Calendário"><Calendar size={17} /></Link>
             <Link href="/configuracoes" className="hidden md:inline-flex btn-icon" aria-label="Configurações"><Settings size={17} /></Link>
             <button className="lg:hidden btn-icon" onClick={() => setOpen(v => !v)} aria-label="Menu" aria-expanded={open}>
@@ -142,6 +162,10 @@ export function Header() {
                   </Link>
                 );
               })}
+              <Link href={logged ? "/configuracoes" : "/login"} className="px-3 py-3 rounded-xl text-sm flex items-center gap-3 text-text-muted hover:bg-white/5 hover:text-white transition">
+                {logged ? <UserRound size={15} className="text-brand-light" /> : <LogIn size={15} className="text-brand-light" />}
+                {logged ? "Minha conta" : "Entrar"}
+              </Link>
               <Link href="/calendario" className="px-3 py-3 rounded-xl text-sm flex items-center gap-3 text-text-muted hover:bg-white/5 hover:text-white transition"><Calendar size={15} className="text-brand-light" />Calendário</Link>
               <Link href="/configuracoes" className="px-3 py-3 rounded-xl text-sm flex items-center gap-3 text-text-muted hover:bg-white/5 hover:text-white transition"><Settings size={15} className="text-brand-light" />Configurações</Link>
             </nav>

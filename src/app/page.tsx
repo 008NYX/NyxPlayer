@@ -14,6 +14,8 @@ import {
   MonitorPlay,
   Wifi,
   Star,
+  Download,
+  Smartphone,
 } from 'lucide-react';
 import { site, plans, contact, whatsappLink } from '@/config/site';
 
@@ -255,6 +257,53 @@ export default function Landing() {
             <Link href="/login" className="btn-ghost justify-center">Entrar</Link>
           </div>
         </div>
+      </section>
+
+      {/* Apps */}
+      <section id="apps" className="container-app py-16 scroll-mt-20">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Aplicativos</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">Instale no celular ou na TV</h2>
+          <p className="mt-3 text-sm text-text-muted leading-relaxed">
+            Os dois aplicativos abrem a mesma conta e o mesmo catálogo. Escolha o aparelho.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <div className="surface p-6 flex flex-col justify-between gap-5">
+            <div>
+              <div className="w-11 h-11 rounded-xl bg-brand/15 border border-brand/25 grid place-items-center text-brand-light">
+                <Smartphone size={20} />
+              </div>
+              <h3 className="mt-4 font-display text-xl font-bold text-white">Android (celular e tablet)</h3>
+              <p className="mt-1.5 text-sm text-text-muted leading-relaxed">
+                Tela cheia, som e rotação livre. Instale o arquivo APK e abra pelo ícone do NyxPlayer.
+              </p>
+            </div>
+            <a href="/downloads/NyxPlayer.apk" download className="btn-primary justify-center">
+              <Download size={16} /> Baixar APK do celular
+            </a>
+          </div>
+
+          <div className="surface p-6 flex flex-col justify-between gap-5">
+            <div>
+              <div className="w-11 h-11 rounded-xl bg-emerald-400/15 border border-emerald-300/25 grid place-items-center text-emerald-300">
+                <Tv size={20} />
+              </div>
+              <h3 className="mt-4 font-display text-xl font-bold text-white">TV Box e Android TV</h3>
+              <p className="mt-1.5 text-sm text-text-muted leading-relaxed">
+                Abre direto na lista de apps da TV. Navegue com as setas do controle e confirme com OK.
+              </p>
+            </div>
+            <a href="/downloads/NyxPlayer-TV.apk" download className="btn-ghost justify-center">
+              <Download size={16} /> Baixar APK da TV
+            </a>
+          </div>
+        </div>
+
+        <p className="mt-4 text-xs text-text-dim">
+          No celular, pode aparecer o aviso de "instalar de fonte desconhecida". É normal em APK fora da loja: autorize a instalação.
+        </p>
       </section>
 
       {/* Rodapé */}

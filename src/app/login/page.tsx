@@ -6,7 +6,9 @@ import { LogIn, AlertCircle, Loader2 } from "lucide-react";
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/inicio";
+  const rawNext = params.get("next") || "/inicio";
+  // Só aceita caminho do próprio site: bloqueia //outro-site.com e links externos.
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/inicio";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ function LoginForm() {
         setError(json.error || "Não foi possível entrar.");
         return;
       }
-      router.replace(next.startsWith("/") ? next : "/inicio");
+      router.replace(next);
       router.refresh();
     } catch {
       setError("Falha de conexão. Tente de novo.");

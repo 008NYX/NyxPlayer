@@ -30,6 +30,8 @@ public class MainActivity extends Activity {
 
     private static final String START_URL = "https://nyxplayer-nine.vercel.app/inicio";
     private static final String HOME_HOST = "nyxplayer-nine.vercel.app";
+    // true no APK de TV Box: foco por setas e sem barra de status.
+    private static final boolean IS_TV = false;
 
     private WebView webView;
     private ProgressBar progress;
@@ -67,7 +69,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " NyxPlayerApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + (IS_TV ? " NyxPlayerTV/1.0" : " NyxPlayerApp/1.0"));
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -156,6 +158,16 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         webView.loadUrl(START_URL);
+
+        if (IS_TV) {
+            // Controle remoto: o WebView precisa de foco para receber as setas.
+            webView.setFocusable(true);
+            webView.setFocusableInTouchMode(true);
+            webView.requestFocus();
+            setFullscreen(true);
+            window.setFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                    WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
     }
 
     private LinearLayout buildErrorView() {

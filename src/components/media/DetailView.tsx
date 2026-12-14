@@ -132,7 +132,15 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   const inList = has(id, kind);
 
   function play(s = seasonNum, e = episodeNum) {
-    if (!authenticated) { router.push('/login'); return; }
+    // Sem conta: manda para o login e volta direto para este título já tocando.
+    if (!authenticated) {
+      const target = new URLSearchParams();
+      if (isSeries) { target.set('s', String(s)); target.set('e', String(e)); }
+      target.set('play', '1');
+      const base = `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${id}`;
+      router.push(`/login?next=${encodeURIComponent(`${base}?${target.toString()}`)}`);
+      return;
+    }
     setSeasonNum(s); setEpisodeNum(e); setShowPlayer(true);
     const qs = new URLSearchParams();
     if (isSeries) { qs.set("s", String(s)); qs.set("e", String(e)); }
@@ -181,7 +189,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
               )}
               <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-[#cfd5df]">{overview}</p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <button onClick={() => play()} className="btn-primary px-6 py-3 text-[15px]"><Play size={18} className="fill-white" /> {authenticated ? (isSeries ? "Assistir agora" : "Assistir") : "Entrar para assistir"}</button>
+                <button onClick={() => play()} className="btn-primary px-6 py-3 text-[15px]"><Play size={18} className="fill-white" /> {isSeries ? "Assistir agora" : "Assistir"}</button>
                 {authenticated && (
                   <button onClick={() => toggle({ id, kind, title, poster: data?.poster_path || undefined, backdrop: data?.backdrop_path || undefined })} className="btn-ghost">
                     {inList ? <><Check size={18} className="text-emerald-400" /> Na minha lista</> : <><Plus size={18} /> Minha lista</>}
@@ -202,16 +210,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
             <p className="text-sm text-text-muted mt-1">{isSeries ? "Selecione uma temporada e episódio abaixo." : "Toque em assistir para começar."}</p>
           </div>
         </div>
-        {!authenticated ? (
-          <div className="rounded-xl border border-line bg-bg-card/60 p-10 md:p-14 text-center">
-            <div className="w-16 h-16 mx-auto rounded-full bg-brand/15 border border-brand/30 grid place-items-center mb-4">
-              <Play size={26} className="text-brand-light fill-brand-light ml-1" />
-            </div>
-            <h3 className="text-white font-semibold text-lg">Entre para assistir</h3>
-            <p className="text-text-muted text-sm mt-2 max-w-md mx-auto">O player é liberado apenas para contas ativas. Faça login para continuar.</p>
-            <Link href="/login" className="btn-primary mt-6 mx-auto"><Play size={18} className="fill-white" /> Fazer login</Link>
-          </div>
-        ) : showPlayer ? (
+        {showPlayer ? (
           <MediaPlayer
             type={playerType(kind)}
             id={id}
