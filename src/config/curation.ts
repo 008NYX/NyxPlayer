@@ -36,35 +36,30 @@ export const dubbed: CuratedItem[] = [
 
 export const curatedLists: CuratedList[] = [
   {
-    id: 'acao-dublada',
-    title: 'Ação dublada para hoje',
-    note: 'Franchias grandes, todas com áudio em português.',
-    items: [
-      { kind: 'filme', id: '299534' },
-      { kind: 'filme', id: '299536' },
-      { kind: 'filme', id: '634649' },
-      { kind: 'filme', id: '1726' },
-      { kind: 'filme', id: '603' },
-    ],
-  },
-  {
     id: 'maratona-serie',
     title: 'Maratona de fim de semana',
     note: 'Séries para ver episódio após episódio.',
     items: [
-      { kind: 'serie', id: '1399' },
-      { kind: 'serie', id: '1396' },
-      { kind: 'serie', id: '66732' },
-      { kind: 'serie', id: '94605' },
-    ],
-  },
-  {
-    id: 'anime-pt',
-    title: 'Anime com dublagem',
-    note: 'Para quem não quer ler legenda.',
-    items: [
-      { kind: 'anime', id: '85937' },
-      { kind: 'anime', id: '95479' },
+      { kind: 'serie', id: '1399' }, // Game of Thrones
+      { kind: 'serie', id: '1396' }, // Breaking Bad
+      { kind: 'serie', id: '66732' }, // Stranger Things
+      { kind: 'serie', id: '94605' }, // Arcane
+      { kind: 'serie', id: '60625' }, // Rick and Morty
+      { kind: 'serie', id: '82856' }, // The Mandalorian
+      { kind: 'serie', id: '94997' }, // House of the Dragon
+      { kind: 'serie', id: '71446' }, // La Casa de Papel
+      { kind: 'serie', id: '1402' }, // The Walking Dead
+      { kind: 'serie', id: '1416' }, // Grey's Anatomy
+      { kind: 'serie', id: '1622' }, // Supernatural
+      { kind: 'serie', id: '48866' }, // The 100
+      { kind: 'serie', id: '60059' }, // Better Call Saul
+      { kind: 'serie', id: '60735' }, // The Flash
+      { kind: 'serie', id: '63174' }, // Lucifer
+      { kind: 'serie', id: '70523' }, // Dark
+      { kind: 'serie', id: '71912' }, // The Witcher
+      { kind: 'serie', id: '76479' }, // The Boys
+      { kind: 'serie', id: '93405' }, // Round 6
+      { kind: 'serie', id: '100088' }, // The Last of Us
     ],
   },
 ];

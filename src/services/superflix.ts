@@ -92,9 +92,6 @@ export async function getCalendar(): Promise<CalendarItem[]> {
   return Array.isArray(data) ? data : [];
 }
 
-// --- Guia XMLTV (raw text) ---
-export function getGuiaUrl() { return buildUrl('/lista', { category: 'guia' }); }
-
 // --- Player URL builders ---
 export function buildPlayerUrl(kind: 'filme' | 'serie', id: string, season?: number, episode?: number, options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }) {
   let base = kind === 'filme'

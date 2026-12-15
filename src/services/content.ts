@@ -4,9 +4,8 @@
 
 import * as sf from './superflix';
 import * as sb from './streambetter';
-import * as ap from './apiplayer';
 import * as ba from './bingeapi';
-import { parseXmltv } from '@/lib/xmltv';
+import * as cn from './canais';
 import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
 
 export const PROVIDER: 'superflix' | 'streambetter' =
@@ -14,18 +13,11 @@ export const PROVIDER: 'superflix' | 'streambetter' =
 
 export const isStreambetter = PROVIDER === 'streambetter';
 
-// Player separado do catalogo: o catálogo segue no SuperFlix, mas o vídeo pode
-// sair do APIPlayer. Troque com PLAYER_PROVIDER=apiplayer no ambiente.
-// PLAYER_PROVIDER=bingeapi   -> BingeAPI (legenda PT-BR por padrao)
-// PLAYER_PROVIDER=apiplayer  -> APIPlayer
-// PLAYER_PROVIDER=superflix  -> player do SuperFlix
+// Players do catálogo: só BingeAPI e SuperFlix. Nada de terceiros.
+// PLAYER_PROVIDER=bingeapi   -> BingeAPI primeiro (legenda PT-BR por padrão) e SuperFlix como alternativa
+// PLAYER_PROVIDER=superflix  -> só o player do SuperFlix
 const PLAYER_ENV = (process.env.PLAYER_PROVIDER || 'bingeapi').toLowerCase();
-export const PLAYER_PROVIDER: 'superflix' | 'apiplayer' | 'bingeapi' =
-  PLAYER_ENV === 'superflix' ? 'superflix' : PLAYER_ENV === 'apiplayer' ? 'apiplayer' : 'bingeapi';
-
-export interface GuideChannel { id: string; name: string; icon?: string }
-export interface GuideProgramme { channel: string; start: string; stop?: string; title: string; desc?: string; category?: string; icon?: string }
-export interface GuideData { channels: GuideChannel[]; programmes: GuideProgramme[]; totalChannels: number; totalProgrammes: number }
+export const PLAYER_PROVIDER: 'superflix' | 'bingeapi' = PLAYER_ENV === 'superflix' ? 'superflix' : 'bingeapi';
 
 export async function getCatalog(kind: MediaKind, type: 'tmdb' | 'imdb' = 'tmdb'): Promise<string[]> {
   return isStreambetter ? sb.getCatalogIds(kind) : sf.getCatalog(kind, type);
@@ -39,12 +31,13 @@ export async function getGenres(kind: MediaKind): Promise<Genre[]> {
   return isStreambetter ? sb.getGenres(kind) : sf.getGenres(kind);
 }
 
+// Canais ao vivo vêm do player rdcanais.pro, não do SuperFlix/Rei dos Embeds.
 export async function getChannels(params: { q?: string; genre?: string; limit?: number } = {}): Promise<Channel[]> {
-  return isStreambetter ? sb.getChannels(params) : sf.getChannels(params);
+  return cn.getChannels(params);
 }
 
 export async function getChannelCategories(): Promise<ChannelCategory[]> {
-  return isStreambetter ? sb.getChannelCategories() : sf.getChannelCategories();
+  return cn.getChannelCategories();
 }
 
 export async function getEvents(params: { q?: string } = {}): Promise<SportEvent[]> {
@@ -60,34 +53,42 @@ export async function getCalendar(): Promise<CalendarItem[]> {
 }
 
 export async function search(q: string, limit = 20): Promise<SearchResult> {
-  return isStreambetter ? sb.search(q, limit) : sf.search(q, limit);
+  const base = isStreambetter ? await sb.search(q, limit) : await sf.search(q, limit);
+  const channels = await getChannels({ q }).catch(() => base.channels);
+  return { ...base, channels: channels.slice(0, limit) };
 }
 
-export async function getGuide(): Promise<GuideData> {
-  if (isStreambetter) return sb.getGuide();
+export interface PlayerSource {
+  id: 'bingeapi' | 'superflix' | 'streambetter';
+  label: string;
+  url: string;
+}
 
-  const base = process.env.SUPERFLIX_BASE || 'https://superflixapi.boats';
-  const res = await fetch(`${base}/lista?category=guia`, {
-    headers: { 'User-Agent': 'NyxPlayer/1.0', Accept: 'application/xml,text/xml,*/*' },
-    next: { revalidate: 1800 },
+// Lista de players permitidos, na ordem de preferência.
+export function buildPlayerSources(
+  kind: 'filme' | 'serie',
+  id: string,
+  season?: number,
+  episode?: number,
+  options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }
+): PlayerSource[] {
+  if (isStreambetter) {
+    return [{ id: 'streambetter', label: 'StreamBetter', url: sb.buildSBPlayerUrl(kind, id, season, episode) }];
+  }
+  const sources: PlayerSource[] = [];
+  if (PLAYER_PROVIDER !== 'superflix') {
+    sources.push({
+      id: 'bingeapi',
+      label: 'Binge',
+      url: ba.buildBingeApiUrl(kind, id, season, episode, options),
+    });
+  }
+  sources.push({
+    id: 'superflix',
+    label: 'SuperFlix',
+    url: sf.buildPlayerUrl(kind, id, season, episode, options),
   });
-  if (!res.ok) throw new Error(`Guia indisponível (${res.status})`);
-
-  const xml = await res.text();
-  if (!xml.includes('<tv') && !xml.includes('<programme')) throw new Error('Resposta XMLTV inesperada');
-
-  const parsed = parseXmltv(xml);
-  const withProgrammes = new Set(parsed.programmes.map((p) => p.channel));
-  const channels = parsed.channels.filter((c) => withProgrammes.has(c.id)).slice(0, 120);
-  const allowed = new Set(channels.map((c) => c.id));
-  const programmes = parsed.programmes.filter((p) => allowed.has(p.channel)).slice(0, 4000);
-
-  return {
-    channels,
-    programmes,
-    totalChannels: parsed.channels.length,
-    totalProgrammes: parsed.programmes.length,
-  };
+  return sources;
 }
 
 export function buildPlayerUrl(
@@ -97,11 +98,5 @@ export function buildPlayerUrl(
   episode?: number,
   options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }
 ): string {
-  return isStreambetter
-    ? sb.buildSBPlayerUrl(kind, id, season, episode)
-    : PLAYER_PROVIDER === 'bingeapi'
-      ? ba.buildBingeApiUrl(kind, id, season, episode, options)
-      : PLAYER_PROVIDER === 'apiplayer'
-        ? ap.buildApiPlayerUrl(kind, id, season, episode, options)
-        : sf.buildPlayerUrl(kind, id, season, episode, options);
+  return buildPlayerSources(kind, id, season, episode, options)[0].url;
 }

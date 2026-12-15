@@ -90,7 +90,7 @@ export function Header() {
                     className={cn(
                       "group relative shrink-0 px-2.5 py-2 text-[12.5px] font-medium rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors duration-300",
                       // Itens secundários só aparecem quando há espaço de sobra.
-                      (n.href === "/provedores" || n.href === "/guia") && "hidden xl:inline-flex",
+                      n.href === "/provedores" && "hidden xl:inline-flex",
                       isActive ? "text-white" : "text-text-muted hover:text-white"
                     )}
                   >

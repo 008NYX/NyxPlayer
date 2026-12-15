@@ -5,6 +5,9 @@ import Link from "next/link";
 import { PlayerOptions } from "@/types";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/config/site";
+import { PLAYER_SANDBOX, PLAYER_SANDBOX_OFF } from "@/lib/playerSandbox";
+
+type PlayerSource = { id: string; label: string; url: string };
 
 interface Props {
   type: 'filme' | 'serie' | 'canal' | 'evento';
@@ -22,15 +25,10 @@ interface Props {
   onEnded?: () => void;
 }
 
-// Sandbox do player: bloqueia pop-ups, anúncios em nova aba e redirecionamentos da página.
-// Sem allow-popups e allow-top-navigation, o player não consegue abrir nada fora do quadro.
-// Para desligar em emergência: NEXT_PUBLIC_PLAYER_SANDBOX=off.
-const SANDBOX_OFF = process.env.NEXT_PUBLIC_PLAYER_SANDBOX === 'off';
-const SANDBOX =
-  'allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock';
-
 export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, title, options, className, onLoad, onProgress, onEnded }: Props) {
   const [src, setSrc] = useState("");
+  const [sources, setSources] = useState<PlayerSource[]>([]);
+  const [activeId, setActiveId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
@@ -58,6 +56,8 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
     setNeedsAuth(false);
     setTrialEnded(false);
     setSrc("");
+    setSources([]);
+    setActiveId("");
 
     fetch("/api/player", {
       method: "POST",
@@ -71,7 +71,12 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         if (status === 401) { setNeedsAuth(true); setLoading(false); return; }
         if (status === 402 || json?.code === 'trial_expired') { setTrialEnded(true); setLoading(false); return; }
         if (!json?.ok || !json?.data?.url) { setError(true); setLoading(false); return; }
-        setSrc(json.data.url as string);
+        const list: PlayerSource[] = Array.isArray(json.data.sources) && json.data.sources.length
+          ? (json.data.sources as PlayerSource[])
+          : [{ id: 'default', label: 'Player', url: json.data.url as string }];
+        setSources(list);
+        setActiveId(list[0].id);
+        setSrc(list[0].url);
       })
       .catch(() => {
         if (alive) { setError(true); setLoading(false); }
@@ -104,6 +109,14 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
   }, [onProgress, onEnded]);
 
   function reload() { setAttempt((n) => n + 1); }
+
+  function pickSource(s: PlayerSource) {
+    if (s.id === activeId) return;
+    setActiveId(s.id);
+    setSrc(s.url);
+    setLoading(true);
+    setError(false);
+  }
 
   function fullscreen() {
     const el = frameRef.current;
@@ -179,7 +192,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
             title={title || 'Player'}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
-            sandbox={SANDBOX_OFF ? undefined : SANDBOX}
+            sandbox={PLAYER_SANDBOX_OFF ? undefined : PLAYER_SANDBOX}
             referrerPolicy="origin"
             onLoad={() => { setLoading(false); onLoad?.(); }}
             onError={() => { setLoading(false); setError(true); }}
@@ -190,6 +203,21 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
       <div className="flex items-center justify-between gap-3 text-xs text-text-muted">
         <p className="truncate">{type === 'serie' && season && episode ? `Temporada ${season} · Episódio ${episode}` : title || 'Reprodução'}</p>
         <div className="flex items-center gap-2 shrink-0">
+          {sources.length > 1 && sources.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => pickSource(s)}
+              className={cn(
+                "px-2.5 py-1.5 rounded border transition",
+                s.id === activeId
+                  ? "border-brand/50 bg-brand/15 text-white"
+                  : "border-white/10 hover:bg-white/5 hover:text-white"
+              )}
+              title={`Assistir pelo player ${s.label}`}
+            >
+              {s.label}
+            </button>
+          ))}
           <button onClick={reload} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><RefreshCw size={13}/> Recarregar</button>
           <button onClick={fullscreen} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><Maximize size={13}/> Tela cheia</button>
         </div>

@@ -5,7 +5,6 @@ import {
   Sparkles,
   Tv,
   Radio,
-  CalendarDays,
   Zap,
   ShieldCheck,
   MessageCircle,
@@ -25,7 +24,6 @@ const services = [
   { icon: Sparkles, title: 'Animes e doramas', text: 'Catálogo separado, legendado e dublado, sempre atualizado.' },
   { icon: Tv, title: 'Canais ao vivo', text: 'Esportes, notícias, filmes e canais abertos, direto na tela.' },
   { icon: Radio, title: 'Eventos esportivos', text: 'Jogos e lutas do dia, com link pronto para assistir.' },
-  { icon: CalendarDays, title: 'Guia de TV', text: 'Programação do dia canal por canal, com calendário de lançamentos.' },
 ];
 
 const steps = [

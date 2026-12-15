@@ -14,7 +14,6 @@ export const site = {
     { label: 'Provedores', href: '/provedores' },
     { label: 'Canais', href: '/canais' },
     { label: 'Eventos', href: '/eventos' },
-    { label: 'Guia TV', href: '/guia' },
   ],
 } as const;
 

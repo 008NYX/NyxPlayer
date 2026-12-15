@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { canWatch, touchDevice } from '@/lib/accounts';
 import { SESSION_COOKIE, verifySession } from '@/lib/session';
 import { getSessionAccount } from '@/lib/authServer';
-import { buildPlayerUrl } from '@/services/content';
+import { buildPlayerSources } from '@/services/content';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,9 +74,9 @@ export async function POST(req: NextRequest) {
   }
 
   const { kind, id, season, episode, options } = parsed.data;
-  const url = buildPlayerUrl(kind, id, season, episode, options);
+  const sources = buildPlayerSources(kind, id, season, episode, options);
   return NextResponse.json(
-    { ok: true, data: { url } },
+    { ok: true, data: { url: sources[0].url, sources } },
     { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
   );
 }

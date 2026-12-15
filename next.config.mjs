@@ -4,7 +4,12 @@
 // - CSP: bloqueia script/estilo/conexão de origem desconhecida e impede o site de
 //   ser embutido em outro domínio (frame-ancestors 'self').
 // - O player roda em iframe de terceiros: frame-src lista apenas os provedores usados.
-const PLAYER_FRAMES = ['https://bingeapi.st', 'https://apiplayer.ru', 'https://superflixapi.boats'];
+const PLAYER_FRAMES = [
+  'https://bingeapi.st',
+  'https://superflixapi.boats',
+  'https://rdcanais.pro',
+  'https://embedzaum.st',
+];
 
 const CSP = [
   "default-src 'self'",

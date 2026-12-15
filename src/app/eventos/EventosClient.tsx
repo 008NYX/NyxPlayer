@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Radio, Search, ExternalLink, Play, Trophy, Clock, X } from "lucide-react";
 import { SportEvent } from "@/types";
 import { cn } from "@/lib/utils";
+import { PLAYER_SANDBOX, PLAYER_SANDBOX_OFF } from "@/lib/playerSandbox";
 
 function normalize(ev: Record<string, unknown>): SportEvent {
   const s = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
@@ -113,7 +114,15 @@ export function EventosClient() {
           </div>
           <div className="aspect-video bg-black">
             {player.play_event_url ? (
-              <iframe src={player.play_event_url} className="w-full h-full" allow="autoplay *; encrypted-media *; picture-in-picture *; fullscreen *" allowFullScreen title={player.name || "Evento"} />
+              <iframe
+                src={player.play_event_url}
+                className="w-full h-full"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                sandbox={PLAYER_SANDBOX_OFF ? undefined : PLAYER_SANDBOX}
+                referrerPolicy="origin"
+                title={player.name || "Evento"}
+              />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-text-muted">URL de reprodução indisponível para este evento.</div>
             )}

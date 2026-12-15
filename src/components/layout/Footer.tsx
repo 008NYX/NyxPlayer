@@ -33,7 +33,6 @@ export function Footer() {
           <h4 className="eyebrow mb-4">Recursos</h4>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-text-muted">
             <li><Link href="/calendario" className="transition-colors hover:text-white">Calendário</Link></li>
-            <li><Link href="/guia" className="transition-colors hover:text-white">Guia de programação</Link></li>
             <li><Link href="/filmes" className="transition-colors hover:text-white">Busca</Link></li>
             <li><Link href="/configuracoes" className="transition-colors hover:text-white">Configurações</Link></li>
             <li><Link href="/canais" className="transition-colors hover:text-white">Canais ao vivo</Link></li>

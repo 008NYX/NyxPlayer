@@ -7,6 +7,7 @@ import { Channel, ChannelCategory } from "@/types";
 import { cn } from "@/lib/utils";
 import { usePlayerSettings } from "@/hooks/usePlayerSettings";
 import { isAdultChannel } from "@/lib/adult";
+import { PLAYER_SANDBOX, PLAYER_SANDBOX_OFF } from "@/lib/playerSandbox";
 
 function CanaisInner() {
   const { settings } = usePlayerSettings();
@@ -70,7 +71,16 @@ function CanaisInner() {
           <div className="bg-black rounded-2xl overflow-hidden border border-white/5 shadow-2xl">
             <div className="aspect-video bg-black relative">
               {selected?.embed_url ? (
-                <iframe key={selected.id} src={selected.embed_url} className="w-full h-full" allow="autoplay *; encrypted-media *; picture-in-picture *; fullscreen *" allowFullScreen title={selected.name} />
+                <iframe
+                  key={selected.id}
+                  src={selected.embed_url}
+                  className="w-full h-full"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  sandbox={PLAYER_SANDBOX_OFF ? undefined : PLAYER_SANDBOX}
+                  referrerPolicy="origin"
+                  title={selected.name}
+                />
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-text-muted gap-3 p-6 text-center">
                   <Tv size={44} className="opacity-40" />
