@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { cookies } from 'next/headers';
-import { canWatch, touchDevice } from '@/lib/accounts';
-import { SESSION_COOKIE, verifySession } from '@/lib/session';
+import { canWatch } from '@/lib/accounts';
 import { getSessionAccount } from '@/lib/authServer';
 import { buildPlayerSources } from '@/services/content';
 
@@ -48,24 +46,6 @@ export async function POST(req: NextRequest) {
       { ok: false, code: 'trial_expired', error: 'Seu teste grátis terminou.' },
       { status: 402, headers: { 'Cache-Control': 'no-store' } }
     );
-  }
-
-  // Confere se esta tela continua conectada. Se o limite de telas foi usado por outra sessão, cai aqui.
-  try {
-    const session = await verifySession(cookies().get(SESSION_COOKIE)?.value);
-    const stillConnected = session?.sid ? await touchDevice(account.id, session.sid) : false;
-    if (!stillConnected) {
-      return NextResponse.json(
-        { ok: false, error: 'Esta tela foi desconectada. O limite de telas da conta foi atingido.' },
-        { status: 401, headers: { 'Cache-Control': 'no-store' } }
-      );
-    }
-  } catch (e) {
-    const message = e instanceof Error ? e.message : '';
-    if (/armazenamento|kv|persist|salvar/i.test(message)) {
-      return NextResponse.json({ ok: false, error: message }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
-    }
-    throw e;
   }
 
   const parsed = schema.safeParse(await req.json().catch(() => null));

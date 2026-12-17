@@ -28,8 +28,12 @@ export function Header() {
   useEffect(() => {
     let alive = true;
     fetch('/api/auth/me', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (alive) setLogged(Boolean(j?.ok)); })
+      .then((r) => {
+        if (r.status === 401) { if (alive) setLogged(false); return null; }
+        if (!r.ok) return null; // erro transitório: mantém o estado atual
+        return r.json();
+      })
+      .then((j) => { if (alive && j) setLogged(Boolean(j?.ok)); })
       .catch(() => {});
     return () => { alive = false; };
   }, [path]);

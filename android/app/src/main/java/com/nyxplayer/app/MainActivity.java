@@ -2,6 +2,7 @@ package com.nyxplayer.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -34,6 +35,7 @@ public class MainActivity extends Activity {
     private static final boolean IS_TV = false;
 
     private WebView webView;
+    private boolean isTv;
     private ProgressBar progress;
     private FrameLayout root;
     private View customView;
@@ -45,6 +47,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        isTv = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK)
+                == Configuration.UI_MODE_TYPE_TELEVISION;
 
         Window window = getWindow();
         window.setStatusBarColor(Color.parseColor("#08090E"));
@@ -69,7 +74,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + (IS_TV ? " NyxPlayerTV/1.0" : " NyxPlayerApp/1.0"));
+        s.setUserAgentString(s.getUserAgentString() + (isTv ? " NyxPlayerTV/1.0" : " NyxPlayerApp/1.0"));
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -159,7 +164,7 @@ public class MainActivity extends Activity {
 
         webView.loadUrl(START_URL);
 
-        if (IS_TV) {
+        if (isTv) {
             // Controle remoto: o WebView precisa de foco para receber as setas.
             webView.setFocusable(true);
             webView.setFocusableInTouchMode(true);
@@ -274,6 +279,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        CookieManager.getInstance().flush();
         webView.onPause();
     }
 
@@ -285,6 +291,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        CookieManager.getInstance().flush();
         if (webView != null) {
             webView.loadUrl("about:blank");
             webView.destroy();

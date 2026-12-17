@@ -6,7 +6,6 @@
 // - O player roda em iframe de terceiros: frame-src lista apenas os provedores usados.
 const PLAYER_FRAMES = [
   'https://bingeapi.st',
-  'https://superflixapi.boats',
   'https://rdcanais.pro',
   'https://embedzaum.st',
 ];
@@ -42,7 +41,6 @@ const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'image.tmdb.org' },
-      { protocol: 'https', hostname: 'superflixapi.boats' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },

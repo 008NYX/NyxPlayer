@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { canUseSite, findById, toPublic, touchDevice } from '@/lib/accounts';
+import { canUseSite, findById, toPublic } from '@/lib/accounts';
 import { SESSION_COOKIE, verifySession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -15,11 +15,8 @@ export async function GET() {
       return NextResponse.json({ ok: false, error: 'Sessão inválida' }, { status: 401 });
     }
 
-    const stillConnected = session.sid ? await touchDevice(account.id, session.sid) : false;
-    if (!stillConnected) {
-      return NextResponse.json({ ok: false, error: 'Esta tela foi desconectada.' }, { status: 401 });
-    }
-
+    // A sessão segue válida enquanto a conta estiver ativa.
+    // O vínculo de tela não derruba mais a conta ao reabrir o app ou o site.
     return NextResponse.json({ ok: true, data: toPublic(await findById(account.id) || account) });
   } catch (e) {
     const message = e instanceof Error ? e.message : '';

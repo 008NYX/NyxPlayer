@@ -13,11 +13,8 @@ export const PROVIDER: 'superflix' | 'streambetter' =
 
 export const isStreambetter = PROVIDER === 'streambetter';
 
-// Players do catálogo: só BingeAPI e SuperFlix. Nada de terceiros.
-// PLAYER_PROVIDER=bingeapi   -> BingeAPI primeiro (legenda PT-BR por padrão) e SuperFlix como alternativa
-// PLAYER_PROVIDER=superflix  -> só o player do SuperFlix
-const PLAYER_ENV = (process.env.PLAYER_PROVIDER || 'bingeapi').toLowerCase();
-export const PLAYER_PROVIDER: 'superflix' | 'bingeapi' = PLAYER_ENV === 'superflix' ? 'superflix' : 'bingeapi';
+// Players do catálogo: só BingeAPI. SuperFlix API removida por enquanto.
+export const PLAYER_PROVIDER = 'bingeapi' as const;
 
 export async function getCatalog(kind: MediaKind, type: 'tmdb' | 'imdb' = 'tmdb'): Promise<string[]> {
   return isStreambetter ? sb.getCatalogIds(kind) : sf.getCatalog(kind, type);
@@ -76,17 +73,10 @@ export function buildPlayerSources(
     return [{ id: 'streambetter', label: 'StreamBetter', url: sb.buildSBPlayerUrl(kind, id, season, episode) }];
   }
   const sources: PlayerSource[] = [];
-  if (PLAYER_PROVIDER !== 'superflix') {
-    sources.push({
-      id: 'bingeapi',
-      label: 'Binge',
-      url: ba.buildBingeApiUrl(kind, id, season, episode, options),
-    });
-  }
   sources.push({
-    id: 'superflix',
-    label: 'SuperFlix',
-    url: sf.buildPlayerUrl(kind, id, season, episode, options),
+    id: 'bingeapi',
+    label: 'Binge',
+    url: ba.buildBingeApiUrl(kind, id, season, episode, options),
   });
   return sources;
 }
