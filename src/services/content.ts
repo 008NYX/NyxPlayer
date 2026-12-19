@@ -6,6 +6,7 @@ import * as sf from './superflix';
 import * as sb from './streambetter';
 import * as ba from './bingeapi';
 import * as vf from './vidfast';
+import * as vd from './vidora';
 import * as cn from './canais';
 import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
 
@@ -14,9 +15,9 @@ export const PROVIDER: 'superflix' | 'streambetter' =
 
 export const isStreambetter = PROVIDER === 'streambetter';
 
-// Players do catálogo: BingeAPI (padrão, sem anúncios e com legenda PT-BR)
-// e VidFast como reserva (legenda em português e troca de servidor no player).
-// O Peachify saiu: peachify.pro responde 404 em todas as rotas.
+// Players do catálogo: Vidora (padrão: menu de servidores e de áudio, com faixa
+// dublada "Portuguese (BR)" no servidor Lyra), BingeAPI (legenda PT-BR) e VidFast
+// como segunda reserva. O Peachify saiu: peachify.pro responde 404 em todas as rotas.
 export const PLAYER_PROVIDER = 'bingeapi' as const;
 
 export async function getCatalog(kind: MediaKind, type: 'tmdb' | 'imdb' = 'tmdb'): Promise<string[]> {
@@ -59,7 +60,7 @@ export async function search(q: string, limit = 20): Promise<SearchResult> {
 }
 
 export interface PlayerSource {
-  id: 'vidfast' | 'bingeapi' | 'superflix' | 'streambetter';
+  id: 'vidora' | 'vidfast' | 'bingeapi' | 'superflix' | 'streambetter';
   label: string;
   url: string;
 }
@@ -73,7 +74,13 @@ export function buildPlayerSources(
   options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }
 ): PlayerSource[] {
   const sources: PlayerSource[] = [];
-  // Binge primeiro: sem anúncios, legenda PT-BR e servidor Regulus (dublado).
+  // Vidora primeiro: tem menu de servidores e de áudio (Lyra traz dublagem PT-BR).
+  sources.push({
+    id: 'vidora',
+    label: 'Vidora',
+    url: vd.buildVidoraUrl(kind, id, season, episode, options),
+  });
+  // Binge como reserva: sem anúncios, legenda PT-BR e servidor Regulus.
   sources.push({
     id: 'bingeapi',
     label: 'Binge',

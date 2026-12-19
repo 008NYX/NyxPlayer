@@ -5,6 +5,7 @@
 //   ser embutido em outro domínio (frame-ancestors 'self').
 // - O player roda em iframe de terceiros: frame-src lista apenas os provedores usados.
 const PLAYER_FRAMES = [
+  'https://vidora.ac',
   'https://vidfast.vc',
   'https://bingeapi.st',
   'https://rdcanais.pro',

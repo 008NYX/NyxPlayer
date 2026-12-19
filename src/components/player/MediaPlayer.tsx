@@ -100,6 +100,20 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
       } | null;
       if (!data) return;
 
+      // Vidora: { type: 'PLAYER_EVENT', data: { event, currentTime, duration } }
+      if (data.type === 'PLAYER_EVENT' && e.origin === 'https://vidora.ac') {
+        const ev = data.data;
+        if (ev?.event === 'timeupdate' && typeof ev.currentTime === 'number') {
+          const now = Date.now();
+          if (now - last.at >= 5000) {
+            last.at = now;
+            onProgress?.(ev.currentTime, typeof ev.duration === 'number' ? ev.duration : 0);
+          }
+        }
+        if (ev?.event === 'ended') onEnded?.();
+        return;
+      }
+
       // BingeAPI
       if (data.source === 'bingeapi_player') {
         if (data.event === 'time' && typeof data.info === 'number') {

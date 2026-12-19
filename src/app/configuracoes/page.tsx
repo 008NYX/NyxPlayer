@@ -155,7 +155,7 @@ export default function ConfigPage() {
             <h2 className="font-semibold text-lg flex items-center gap-2"><MonitorPlay size={18} className="text-brand-light" />Player</h2>
             <button onClick={reset} className="text-xs text-text-muted hover:text-white underline">Restaurar padrão</button>
           </div>
-          <p className="text-sm text-text-muted mb-5">O player já começa com legenda em português, tenta primeiro o servidor com áudio dublado e volta de onde você parou.</p>
+          <p className="text-sm text-text-muted mb-5">O player já começa com legenda em português e volta de onde você parou. Para áudio dublado, abra Configurações no player (ícone de engrenagem), escolha o servidor Lyra e a faixa de áudio Portuguese (BR).</p>
           <div className="space-y-4">
             <div className="py-2">
               <div className="flex items-center justify-between gap-4 mb-2">
