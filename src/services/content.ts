@@ -5,6 +5,7 @@
 import * as sf from './superflix';
 import * as sb from './streambetter';
 import * as ba from './bingeapi';
+import * as pf from './peachify';
 import * as cn from './canais';
 import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
 
@@ -13,8 +14,9 @@ export const PROVIDER: 'superflix' | 'streambetter' =
 
 export const isStreambetter = PROVIDER === 'streambetter';
 
-// Players do catálogo: só BingeAPI. SuperFlix API removida por enquanto.
-export const PLAYER_PROVIDER = 'bingeapi' as const;
+// Players do catálogo: Peachify (padrão, com áudio e legenda em português)
+// e BingeAPI como reserva. SuperFlix API removida por causa dos pop-ups.
+export const PLAYER_PROVIDER = 'peachify' as const;
 
 export async function getCatalog(kind: MediaKind, type: 'tmdb' | 'imdb' = 'tmdb'): Promise<string[]> {
   return isStreambetter ? sb.getCatalogIds(kind) : sf.getCatalog(kind, type);
@@ -56,7 +58,7 @@ export async function search(q: string, limit = 20): Promise<SearchResult> {
 }
 
 export interface PlayerSource {
-  id: 'bingeapi' | 'superflix' | 'streambetter';
+  id: 'peachify' | 'bingeapi' | 'superflix' | 'streambetter';
   label: string;
   url: string;
 }
@@ -69,10 +71,14 @@ export function buildPlayerSources(
   episode?: number,
   options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }
 ): PlayerSource[] {
-  if (isStreambetter) {
-    return [{ id: 'streambetter', label: 'StreamBetter', url: sb.buildSBPlayerUrl(kind, id, season, episode) }];
-  }
   const sources: PlayerSource[] = [];
+  // Peachify primeiro: áudio e legenda em português ligados pela URL.
+  sources.push({
+    id: 'peachify',
+    label: 'Peachify',
+    url: pf.buildPeachifyUrl(kind, id, season, episode, options),
+  });
+  // Binge continua como reserva manual.
   sources.push({
     id: 'bingeapi',
     label: 'Binge',

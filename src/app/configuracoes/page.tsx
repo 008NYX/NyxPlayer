@@ -155,7 +155,7 @@ export default function ConfigPage() {
             <h2 className="font-semibold text-lg flex items-center gap-2"><MonitorPlay size={18} className="text-brand-light" />Player</h2>
             <button onClick={reset} className="text-xs text-text-muted hover:text-white underline">Restaurar padrão</button>
           </div>
-          <p className="text-sm text-text-muted mb-5">O player já começa com som ligado, sem legenda, e volta de onde você parou.</p>
+          <p className="text-sm text-text-muted mb-5">O player já começa com áudio em português e legenda em português, e volta de onde você parou.</p>
           <div className="space-y-4">
             <div className="py-2">
               <div className="flex items-center justify-between gap-4 mb-2">

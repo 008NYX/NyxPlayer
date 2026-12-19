@@ -85,24 +85,48 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
     return () => { alive = false; };
   }, [type, id, season, episode, playerUrl, options, attempt]);
 
-  // O player da BingeAPI avisa o tempo por postMessage. Assim guardamos o progresso
+  // Os players avisam o tempo por postMessage. Assim guardamos o progresso
   // no servidor, e nao so no aparelho.
   useEffect(() => {
     if (!onProgress && !onEnded) return;
     const last = { at: 0 };
     function onMessage(e: MessageEvent) {
-      const data = e.data as { source?: string; event?: string; info?: unknown } | null;
-      if (!data || data.source !== 'bingeapi_player') return;
-      if (data.event === 'time' && typeof data.info === 'number') {
+      const data = e.data as {
+        source?: string;
+        type?: string;
+        event?: string;
+        info?: unknown;
+        data?: { event?: string; currentTime?: number; duration?: number };
+      } | null;
+      if (!data) return;
+
+      // BingeAPI
+      if (data.source === 'bingeapi_player') {
+        if (data.event === 'time' && typeof data.info === 'number') {
+          const now = Date.now();
+          if (now - last.at < 5000) return;
+          last.at = now;
+          onProgress?.(data.info, 0);
+        }
+        if (data.event === 'duration' && typeof data.info === 'number') {
+          onProgress?.(0, data.info);
+        }
+        if (data.event === 'ended') onEnded?.();
+        return;
+      }
+
+      // Peachify
+      if (e.origin !== 'https://peachify.pro') return;
+      if (data.type !== 'PLAYER_EVENT' || !data.data) return;
+      const { event, currentTime, duration } = data.data;
+      if (typeof currentTime === 'number' && typeof duration === 'number') {
         const now = Date.now();
-        if (now - last.at < 5000) return;
-        last.at = now;
-        onProgress?.(data.info, 0);
+        if (now - last.at >= 5000) {
+          last.at = now;
+          onProgress?.(currentTime, duration);
+        }
       }
-      if (data.event === 'duration' && typeof data.info === 'number') {
-        onProgress?.(0, data.info);
-      }
-      if (data.event === 'ended') onEnded?.();
+      if (event === 'ended') onEnded?.();
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);

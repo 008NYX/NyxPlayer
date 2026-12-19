@@ -11,7 +11,6 @@ export const site = {
     { label: 'Séries', href: '/series' },
     { label: 'Animes', href: '/animes' },
     { label: 'Doramas', href: '/doramas' },
-    { label: 'Provedores', href: '/provedores' },
     { label: 'Canais', href: '/canais' },
     { label: 'Eventos', href: '/eventos' },
   ],
