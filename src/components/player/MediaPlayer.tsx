@@ -114,19 +114,6 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         if (data.event === 'ended') onEnded?.();
         return;
       }
-
-      // Peachify
-      if (e.origin !== 'https://peachify.pro') return;
-      if (data.type !== 'PLAYER_EVENT' || !data.data) return;
-      const { event, currentTime, duration } = data.data;
-      if (typeof currentTime === 'number' && typeof duration === 'number') {
-        const now = Date.now();
-        if (now - last.at >= 5000) {
-          last.at = now;
-          onProgress?.(currentTime, duration);
-        }
-      }
-      if (event === 'ended') onEnded?.();
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);

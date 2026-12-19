@@ -5,7 +5,7 @@
 import * as sf from './superflix';
 import * as sb from './streambetter';
 import * as ba from './bingeapi';
-import * as pf from './peachify';
+import * as vf from './vidfast';
 import * as cn from './canais';
 import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
 
@@ -14,9 +14,10 @@ export const PROVIDER: 'superflix' | 'streambetter' =
 
 export const isStreambetter = PROVIDER === 'streambetter';
 
-// Players do catálogo: Peachify (padrão, com áudio e legenda em português)
-// e BingeAPI como reserva. SuperFlix API removida por causa dos pop-ups.
-export const PLAYER_PROVIDER = 'peachify' as const;
+// Players do catálogo: BingeAPI (padrão, sem anúncios e com legenda PT-BR)
+// e VidFast como reserva (legenda em português e troca de servidor no player).
+// O Peachify saiu: peachify.pro responde 404 em todas as rotas.
+export const PLAYER_PROVIDER = 'bingeapi' as const;
 
 export async function getCatalog(kind: MediaKind, type: 'tmdb' | 'imdb' = 'tmdb'): Promise<string[]> {
   return isStreambetter ? sb.getCatalogIds(kind) : sf.getCatalog(kind, type);
@@ -58,7 +59,7 @@ export async function search(q: string, limit = 20): Promise<SearchResult> {
 }
 
 export interface PlayerSource {
-  id: 'peachify' | 'bingeapi' | 'superflix' | 'streambetter';
+  id: 'vidfast' | 'bingeapi' | 'superflix' | 'streambetter';
   label: string;
   url: string;
 }
@@ -72,17 +73,17 @@ export function buildPlayerSources(
   options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }
 ): PlayerSource[] {
   const sources: PlayerSource[] = [];
-  // Peachify primeiro: áudio e legenda em português ligados pela URL.
-  sources.push({
-    id: 'peachify',
-    label: 'Peachify',
-    url: pf.buildPeachifyUrl(kind, id, season, episode, options),
-  });
-  // Binge continua como reserva manual.
+  // Binge primeiro: sem anúncios, legenda PT-BR e servidor Regulus (dublado).
   sources.push({
     id: 'bingeapi',
     label: 'Binge',
     url: ba.buildBingeApiUrl(kind, id, season, episode, options),
+  });
+  // VidFast como reserva manual: legenda em português e menu de servidores.
+  sources.push({
+    id: 'vidfast',
+    label: 'VidFast',
+    url: vf.buildVidFastUrl(kind, id, season, episode, options),
   });
   return sources;
 }
