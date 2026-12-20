@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Tv, Baby } from "lucide-react";
 import { HeroBanner, HeroItem } from "@/components/media/HeroBanner";
@@ -12,6 +12,8 @@ import { useProfile } from "@/components/profile/ProfileProvider";
 import { imgUrl } from "@/lib/utils";
 import { isAdultText, isAdultChannel } from "@/lib/adult";
 import { PROVIDERS } from "@/lib/providers";
+import type { WatchProvider } from "@/lib/providers";
+import { ProviderCatalog } from "@/components/home/ProviderCatalog";
 import { TmdbDetails, Channel, CalendarItem } from "@/types";
 
 type CardItem = { id: string; title: string; image?: string; rating?: number; year?: string; href: string; badge?: string; kind: "filme" | "serie" | "anime" | "dorama" };
@@ -74,7 +76,13 @@ export default function InicioPage() {
   const [lists, setLists] = useState<{ id: string; title: string; note: string; cards: CardItem[] }[]>([]);
   const [homeCats, setHomeCats] = useState<{ id: string; title: string; eyebrow: string; href?: string; cards: CardItem[] }[]>([]);
   const [dubbedSet, setDubbedSet] = useState<Set<string>>(new Set());
+  const [providerOpen, setProviderOpen] = useState<WatchProvider | null>(null);
+  const closeProvider = useCallback(() => setProviderOpen(null), []);
   const hideAdult = settings.hideAdult;
+
+  useEffect(() => {
+    if (!profileReady || !loggedIn || isKids) setProviderOpen(null);
+  }, [profileReady, loggedIn, isKids]);
 
   // Continuar assistindo vindo do servidor (funciona em qualquer aparelho).
   useEffect(() => {
@@ -373,11 +381,15 @@ export default function InicioPage() {
 
         {profileReady && loggedIn && !isKids && (
           <section className="section !pt-2">
-            <SectionHead eyebrow="Streamings" title="Explore por serviço" href="/provedores" />
+            <SectionHead eyebrow="Streamings" title="Explore por serviço" />
             <MediaCarousel>
               {PROVIDERS.map((p) => (
                 <CarouselItem key={p.id}>
-                  <Link href={`/provedores?provider=${p.id}`} className="group block h-full">
+                  <button
+                    type="button"
+                    onClick={() => setProviderOpen(p)}
+                    className="group block h-full w-full text-left"
+                  >
                     <div className="flex aspect-video flex-col justify-between rounded-[14px] border border-line bg-bg-card p-3.5 transition-colors duration-200 group-hover:border-brand/60 group-hover:bg-bg-hover">
                       <span
                         className="inline-flex h-7 w-fit min-w-7 items-center justify-center rounded-md px-2 text-[10px] font-black tracking-tight text-white"
@@ -387,14 +399,23 @@ export default function InicioPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate font-display text-[13.5px] font-semibold text-text">{p.name}</p>
-                        <p className="mt-0.5 text-[11px] text-text-dim">Ver catálogo</p>
+                        <p className="mt-0.5 text-[11px] text-text-dim">Abrir catálogo</p>
                       </div>
                     </div>
-                  </Link>
+                  </button>
                 </CarouselItem>
               ))}
             </MediaCarousel>
           </section>
+        )}
+
+        {providerOpen && profileReady && loggedIn && !isKids && (
+          <ProviderCatalog
+            key={providerOpen.id}
+            provider={providerOpen}
+            hideAdult={hideAdult}
+            onClose={closeProvider}
+          />
         )}
 
         {lists.map((l) => (

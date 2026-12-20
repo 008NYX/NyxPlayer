@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Search, X, Settings, Calendar, Layers, LogIn, UserRound, Baby } from "lucide-react";
+import { Menu, Search, X, Settings, Calendar, LogIn, UserRound, Baby } from "lucide-react";
 import { site } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { SearchDialog } from "@/components/search/SearchDialog";
@@ -146,14 +146,9 @@ export function Header() {
                 );
               })}
               {!isKids && (
-                <>
-                  <Link href="/calendario" className="px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5 text-text-muted hover:bg-bg-hover hover:text-text transition-colors">
-                    <Calendar size={15} className="text-text-dim" /> Calendário
-                  </Link>
-                  <Link href="/provedores" className="px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5 text-text-muted hover:bg-bg-hover hover:text-text transition-colors">
-                    <Layers size={15} className="text-text-dim" /> Provedores
-                  </Link>
-                </>
+                <Link href="/calendario" className="px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5 text-text-muted hover:bg-bg-hover hover:text-text transition-colors">
+                  <Calendar size={15} className="text-text-dim" /> Calendário
+                </Link>
               )}
               {logged && (
                 <Link href="/perfis" className="px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2.5 text-text-muted hover:bg-bg-hover hover:text-text transition-colors">

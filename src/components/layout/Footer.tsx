@@ -41,10 +41,7 @@ export function Footer() {
           <h4 className="eyebrow mb-4">Recursos</h4>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-[13px] text-text-muted">
             {!isKids && (
-              <>
-                <li><Link href="/calendario" className="transition-colors hover:text-text">Calendário</Link></li>
-                <li><Link href="/provedores" className="transition-colors hover:text-text">Provedores</Link></li>
-              </>
+              <li><Link href="/calendario" className="transition-colors hover:text-text">Calendário</Link></li>
             )}
             <li><Link href="/configuracoes" className="transition-colors hover:text-text">Configurações</Link></li>
             <li>

@@ -29,8 +29,8 @@ CONTA, TESTE GRÁTIS E PLANOS
 PERFIS
 - Depois do login, escolhe-se um perfil na tela de perfis (/perfis). Para trocar depois: botão com o avatar/nome no topo do site, ou Configurações > Perfis > "Trocar ou gerenciar perfis".
 - Cada perfil tem histórico, progresso de reprodução e preferências próprios (separados por perfil).
-- Perfil adulto: acessa todo o catálogo, incluindo Canais, Calendário, Provedores e Doramas; pode ter senha (PIN) de 4 a 6 números.
-- Perfil kids (infantil): visual próprio com tema infantil fixo; mostra somente conteúdo infantil e familiar com classificação indicativa até 12 anos; NÃO tem as seções Canais, Calendário e Provedores, e NÃO tem a aba Doramas; conteúdo adulto é bloqueado automaticamente no catálogo, na busca, nos detalhes e no player (aviso "Indisponível no perfil Kids"). No perfil kids o tema e a opção de conteúdo adulto ficam bloqueados. Para ver conteúdo adulto ou trocar o tema, troque para um perfil adulto (se tiver PIN, digite a senha).
+- Perfil adulto: acessa todo o catálogo, incluindo Canais, Calendário, Doramas e os atalhos de streamings na página inicial; pode ter senha (PIN) de 4 a 6 números.
+- Perfil kids (infantil): visual próprio com tema infantil fixo; mostra somente conteúdo infantil e familiar com classificação indicativa até 12 anos; NÃO tem as seções Canais e Calendário, NÃO tem a aba Doramas e NÃO vê os atalhos de streamings; conteúdo adulto é bloqueado automaticamente no catálogo, na busca, nos detalhes e no player (aviso "Indisponível no perfil Kids"). No perfil kids o tema e a opção de conteúdo adulto ficam bloqueados. Para ver conteúdo adulto ou trocar o tema, troque para um perfil adulto (se tiver PIN, digite a senha).
 - Gerenciar perfis (criar, editar nome, escolher avatar pronto ou enviar foto, escolher adulto ou kids, ativar/alterar/remover PIN, excluir): tela de perfis > botão "Gerenciar" > escolher um perfil ou "+ Novo perfil". A foto enviada é ajustada automaticamente em quadrado. O limite de perfis depende do plano.
 - Para entrar em perfil com PIN, digite a senha de 4 a 6 números.
 
@@ -39,7 +39,7 @@ NAVEGAÇÃO
 - Filmes, Séries, Animes, Doramas: catálogos com busca por nome, filtros de gênero, nota mínima (6+, 7+, 8+), ano e botão "Carregar mais". Nos perfis adultos há o botão de filtro "Só dublados".
 - Canais: canais de TV ao vivo com busca e categorias (somente perfil adulto).
 - Calendário: calendário de lançamentos de séries/animes/doramas (somente perfil adulto; disponível no menu do celular e no rodapé).
-- Provedores: filtra títulos disponíveis em Netflix, Prime Video, HBO Max, Globoplay, Disney+, Apple TV+, Paramount+, Crunchyroll e MUBI (somente perfil adulto). Na página inicial, atalhos de streamings levam direto para o serviço escolhido.
+- Streamings: na página inicial (perfil adulto), a seção "Explore por serviço" tem botões para Netflix, Prime Video, HBO Max, Globoplay, Disney+, Apple TV+, Paramount+, Crunchyroll e MUBI. Ao clicar em um deles, abre na própria página inicial um catálogo só com filmes e séries daquele serviço; a lista carrega mais títulos automaticamente ao descer, sem botão de carregar mais. Não existe página separada de Provedores.
 - Busca: ícone de lupa no topo ou atalho Ctrl+K; busca filmes, séries e canais (no perfil kids só devolve títulos infantis e não busca canais).
 - No celular, o ícone de menu (três linhas) abre a lista de seções.
 - O botão flutuante "Suporte" no canto inferior direito (ou o link "Suporte" no rodapé) abre o assistente virtual.
@@ -81,11 +81,11 @@ CONFIGURAÇÕES
 - Histórico e continuar assistindo: últimos títulos abertos no perfil neste aparelho; remover um item pelo X ou todos em "Limpar tudo".
 - No perfil kids, o histórico/continuar só mostra conteúdo permitido até 12 anos.
 
-CANAIS, CALENDÁRIO E PROVEDORES (SOMENTE PERFIL ADULTO)
+CANAIS, CALENDÁRIO E STREAMINGS (SOMENTE PERFIL ADULTO)
 - Canais: lista de canais ao vivo com busca e filtro por categoria; clique no canal para abrir o player.
 - Calendário: lançamentos organizados por data/tipo com atalho para a página do título.
-- Provedores: escolha um serviço (Netflix, Prime Video, HBO Max, Globoplay, Disney+, Apple TV+, Paramount+, Crunchyroll ou MUBI) para ver títulos disponíveis nele; clique no título para abrir. Na página inicial (perfil adulto), os atalhos de streamings abrem esse mesmo catálogo já filtrado pelo serviço.
-- Nenhuma dessas seções existe no perfil kids; ao tentar acessar, aparece um aviso de conteúdo indisponível no perfil infantil.
+- Streamings: na página inicial, clique em um dos serviços (Netflix, Prime Video, HBO Max, Globoplay, Disney+, Apple TV+, Paramount+, Crunchyroll ou MUBI) para abrir o catálogo só com filmes e séries disponíveis nele, na própria página inicial. Alterne entre Filmes e Séries; a lista mostra 50 ou mais títulos de início e carrega os próximos automaticamente ao rolar para baixo. Clique em um título para abrir os detalhes.
+- Nenhuma dessas seções existe no perfil kids; os atalhos de streamings não aparecem no perfil infantil.
 
 APLICATIVOS
 - Na página inicial, seção "Aplicativos": "Baixar APK do celular" (Android celular/tablet) e "Baixar APK da TV" (TV Box e Android TV).
