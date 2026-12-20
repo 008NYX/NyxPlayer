@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { Providers } from "@/components/layout/Providers";
 import { ProfileProvider } from "@/components/profile/ProfileProvider";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SupportWidget />
           </ProfileProvider>
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
