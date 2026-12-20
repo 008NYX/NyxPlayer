@@ -4,15 +4,8 @@ export function isTvTestMode(): boolean {
   if (typeof window === "undefined") return false;
   try {
     const param = new URLSearchParams(window.location.search).get("tv");
-    if (param === "1") {
-      window.sessionStorage.setItem(TV_TEST_KEY, "1");
-      return true;
-    }
-    if (param === "0") {
-      window.sessionStorage.removeItem(TV_TEST_KEY);
-      return false;
-    }
-    return window.sessionStorage.getItem(TV_TEST_KEY) === "1";
+    if (param !== "1") window.sessionStorage.removeItem(TV_TEST_KEY);
+    return param === "1";
   } catch {
     return false;
   }

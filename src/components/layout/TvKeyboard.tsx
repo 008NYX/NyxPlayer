@@ -1,10 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { isTvAppUserAgent } from "@/lib/tvApp";
 import { cn } from "@/lib/utils";
 
 type Mode = "abc" | "num";
-type KeyAction = "space" | "backspace" | "clear" | "close" | "mode";
+type LetterCase = "lower" | "upper";
+type KeyAction = "space" | "backspace" | "clear" | "close" | "mode" | "case";
 type KeyDef = { label: string; value?: string; action?: KeyAction; wide?: boolean; hint?: string };
 
 const TEXT_TYPES = new Set(["text", "search", "email", "password", "tel", "url", "number"]);
@@ -13,18 +15,26 @@ function chars(list: string): KeyDef[] {
   return Array.from(list).map((ch) => ({ label: ch, value: ch }));
 }
 
-const ABC_ROWS: KeyDef[][] = [
-  chars("QWERTYUIOP"),
-  chars("ASDFGHJKLÇ"),
-  chars("ZXCVBNMÁÉÍ"),
-  [...chars("ÓÚÃÕÂÊÔÀ"), { label: "⌫", action: "backspace", hint: "Apagar" }],
-  [
-    { label: "123", action: "mode", value: "num" },
-    { label: "Espaço", action: "space", wide: true },
-    { label: "Limpar", action: "clear" },
-    { label: "Fechar", action: "close" },
-  ],
-];
+function letterKeys(list: string, letterCase: LetterCase): KeyDef[] {
+  return chars(letterCase === "upper" ? list.toUpperCase() : list.toLowerCase());
+}
+
+function abcRows(letterCase: LetterCase): KeyDef[][] {
+  const toggle = letterCase === "lower" ? "Aa" : "aA";
+  return [
+    letterKeys("qwertyuiop", letterCase),
+    letterKeys("asdfghjklç", letterCase),
+    letterKeys("zxcvbnmáéí", letterCase),
+    [...letterKeys("óúãõâêôà", letterCase), { label: "⌫", action: "backspace", hint: "Apagar" }],
+    [
+      { label: "123", action: "mode", value: "num" },
+      { label: toggle, action: "case", hint: "Alternar maiúsculas e minúsculas" },
+      { label: "Espaço", action: "space", wide: true },
+      { label: "Limpar", action: "clear" },
+      { label: "Fechar", action: "close" },
+    ],
+  ];
+}
 
 const NUM_ROWS: KeyDef[][] = [
   chars("1234567890"),
@@ -33,14 +43,15 @@ const NUM_ROWS: KeyDef[][] = [
   chars("+=%$\"'~^`"),
   [
     { label: "ABC", action: "mode", value: "abc" },
+    { label: "Aa", action: "case", hint: "Alternar maiúsculas e minúsculas" },
     { label: "Espaço", action: "space", wide: true },
     { label: "Limpar", action: "clear" },
     { label: "Fechar", action: "close" },
   ],
 ];
 
-function rowsFor(mode: Mode): KeyDef[][] {
-  return mode === "num" ? NUM_ROWS : ABC_ROWS;
+function rowsFor(mode: Mode, letterCase: LetterCase): KeyDef[][] {
+  return mode === "num" ? NUM_ROWS : abcRows(letterCase);
 }
 
 const hardened = new WeakSet<Element>();
@@ -76,15 +87,18 @@ function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: strin
 }
 
 export function TvKeyboard() {
-  const [tv] = useState(() => typeof navigator !== "undefined" && isTvAppUserAgent());
+  const pathname = usePathname();
+  const tv = typeof navigator !== "undefined" && isTvAppUserAgent();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("abc");
+  const [letterCase, setLetterCase] = useState<LetterCase>("lower");
   const [sel, setSel] = useState({ r: 0, c: 0 });
   const [preview, setPreview] = useState("");
   const [placeholder, setPlaceholder] = useState("Digite aqui");
 
   const openRef = useRef(false);
   const modeRef = useRef<Mode>("abc");
+  const letterCaseRef = useRef<LetterCase>("lower");
   const selRef = useRef({ r: 0, c: 0 });
   const targetRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
@@ -105,6 +119,8 @@ export function TvKeyboard() {
     const nextMode: Mode = numeric ? "num" : "abc";
     modeRef.current = nextMode;
     setMode(nextMode);
+    letterCaseRef.current = "lower";
+    setLetterCase("lower");
     selRef.current = { r: 0, c: 0 };
     setSel({ r: 0, c: 0 });
     setPreview(previewFor(el, el.value));
@@ -126,6 +142,12 @@ export function TvKeyboard() {
       setSel({ r: 0, c: 0 });
       return;
     }
+    if (key.action === "case") {
+      const next: LetterCase = letterCaseRef.current === "lower" ? "upper" : "lower";
+      letterCaseRef.current = next;
+      setLetterCase(next);
+      return;
+    }
     const target = targetRef.current;
     if (!target || !document.contains(target)) {
       closeKeyboard(false);
@@ -144,7 +166,7 @@ export function TvKeyboard() {
   }, [closeKeyboard]);
 
   const moveSelection = useCallback((dir: "up" | "down" | "left" | "right") => {
-    const rows = rowsFor(modeRef.current);
+    const rows = rowsFor(modeRef.current, letterCaseRef.current);
     const prev = selRef.current;
     const row = rows[Math.min(prev.r, rows.length - 1)] || rows[0];
     const col = Math.min(prev.c, row.length - 1);
@@ -160,10 +182,17 @@ export function TvKeyboard() {
   }, []);
 
   const pressSelected = useCallback(() => {
-    const rows = rowsFor(modeRef.current);
+    const rows = rowsFor(modeRef.current, letterCaseRef.current);
     const key = rows[selRef.current.r]?.[selRef.current.c];
     if (key) applyKey(key);
   }, [applyKey]);
+
+  useEffect(() => {
+    if (tv) return;
+    openRef.current = false;
+    targetRef.current = null;
+    setOpen(false);
+  }, [tv, pathname]);
 
   useEffect(() => {
     if (!tv) return;
@@ -298,7 +327,7 @@ export function TvKeyboard() {
 
   if (!tv || !open) return null;
 
-  const rows = rowsFor(mode);
+  const rows = rowsFor(mode, letterCase);
   const refocus = () => {
     const target = targetRef.current;
     if (target && document.contains(target) && document.activeElement !== target) {

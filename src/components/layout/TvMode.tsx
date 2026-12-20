@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { isTvAppUserAgent } from "@/lib/tvApp";
 
 // Navegação por setas para TV: move o foco espacialmente, mantém o item
@@ -313,6 +314,8 @@ function move(dir: Dir) {
 }
 
 export function TvMode() {
+  const pathname = usePathname();
+
   useEffect(() => {
     if (!isTvAppUserAgent()) return;
     function onKey(e: KeyboardEvent) {
@@ -330,7 +333,7 @@ export function TvMode() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [pathname]);
 
   return null;
 }
