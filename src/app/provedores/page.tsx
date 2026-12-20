@@ -68,7 +68,7 @@ export default function ProvedoresPage() {
     return (
       <KidsBlocked
         title="Provedores indisponíveis no perfil Kids"
-        text="A navegação por provedores não faz parte da seleção infantil. Use os catálogos de filmes, séries, animes e doramas."
+        text="A navegação por provedores não faz parte da seleção infantil. Use os catálogos de filmes, séries e animes."
       />
     );
   }

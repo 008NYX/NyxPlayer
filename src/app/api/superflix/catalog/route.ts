@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCatalog, getByGenre } from "@/services/content";
 import { isKidsSession } from "@/lib/kidsServer";
+import { logServerError } from "@/lib/apiError";
 import { MediaKind } from "@/types";
 
 export const dynamic = "force-dynamic";
 
+const KINDS: MediaKind[] = ["filme", "serie", "anime", "dorama"];
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const category = (searchParams.get("category") || "filme") as MediaKind;
+  const rawCategory = (searchParams.get("category") || "filme") as MediaKind;
+  const category: MediaKind = KINDS.includes(rawCategory) ? rawCategory : "filme";
   const genero = searchParams.get("genero") || undefined;
-  const type = (searchParams.get("type") as "tmdb" | "imdb") || "tmdb";
-  const limit = Number(searchParams.get("limit") || 0) || undefined;
+  const type = searchParams.get("type") === "imdb" ? "imdb" : "tmdb";
+  const rawLimit = Number(searchParams.get("limit") || 0);
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(50, Math.floor(rawLimit)) : undefined;
   try {
     if (await isKidsSession()) {
       return NextResponse.json(
@@ -22,7 +27,7 @@ export async function GET(req: NextRequest) {
     const data = limit ? ids.slice(0, limit) : ids;
     return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate=600" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Erro ao buscar catálogo";
-    return NextResponse.json({ ok: false, error: msg, data: [] }, { status: 502 });
+    logServerError("superflix/catalog", e);
+    return NextResponse.json({ ok: false, error: "Não foi possível carregar o catálogo agora.", data: [] }, { status: 502 });
   }
 }

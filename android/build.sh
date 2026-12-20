@@ -1,12 +1,28 @@
 #!/usr/bin/env bash
-# Compila o APK do NyxPlayer sem Gradle.
-# Uso: ./build.sh [phone|tv]
+# Compila e assina o APK do NyxPlayer sem Gradle.
+# Uso: ./build.sh [phone|tv|all]
 #   phone -> NyxPlayer.apk    (celular e tablet)
 #   tv    -> NyxPlayer-TV.apk (TV Box e Android TV, navegável pelo controle)
-# Requer: JDK 17+, Android SDK com build-tools 35.0.0 e platforms/android-34.
+#   all   -> compila os dois e atualiza os metadados de atualização
+# Requer: JDK 17+, Python 3, Android SDK com build-tools 35.0.0 e platforms/android-34.
+#
+# Versão: lida de android/version.properties (VERSION_CODE, VERSION_NAME, VERSION_NOTES).
+# Pode ser sobrescrita por NYX_VERSION_CODE, NYX_VERSION_NAME e NYX_RELEASE_NOTES.
+# Assinatura: SEMPRE com a keystore de release (a mesma das versões publicadas).
+# Configure android/keystore/release.properties (local, gitignored) ou variáveis NYX_*.
 set -euo pipefail
 
 VARIANT="${1:-phone}"
+if [ "$VARIANT" = "all" ]; then
+  bash "$0" phone
+  bash "$0" tv
+  exit 0
+fi
+if [ "$VARIANT" != "phone" ] && [ "$VARIANT" != "tv" ]; then
+  echo "Uso: ./build.sh [phone|tv|all]" >&2
+  exit 1
+fi
+
 SDK="${ANDROID_SDK_ROOT:-/d/AndroidSdk}"
 BT="$SDK/build-tools/35.0.0"
 PLATFORM="$SDK/platforms/android-34/android.jar"
@@ -16,6 +32,31 @@ OUT="$ROOT/build-$VARIANT"
 
 if [ ! -f "$PLATFORM" ]; then
   echo "Android SDK não encontrado em $SDK" >&2
+  exit 1
+fi
+
+# --- Versão ----------------------------------------------------------------
+VERSION_CODE="${NYX_VERSION_CODE:-}"
+VERSION_NAME="${NYX_VERSION_NAME:-}"
+VERSION_NOTES="${NYX_RELEASE_NOTES:-}"
+VERSION_FILE="$ROOT/version.properties"
+if [ -f "$VERSION_FILE" ]; then
+  while IFS='=' read -r k v || [ -n "$k" ]; do
+    k="$(echo "$k" | tr -d '\r' | xargs)"
+    v="$(echo "${v:-}" | tr -d '\r')"
+    case "$k" in
+      VERSION_CODE)  [ -z "$VERSION_CODE" ] && VERSION_CODE="$v" ;;
+      VERSION_NAME)  [ -z "$VERSION_NAME" ] && VERSION_NAME="$v" ;;
+      VERSION_NOTES) [ -z "$VERSION_NOTES" ] && VERSION_NOTES="$v" ;;
+    esac
+  done < "$VERSION_FILE"
+fi
+if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || [ "$VERSION_CODE" -lt 1 ]; then
+  echo "ERRO: VERSION_CODE inválido (use inteiro >= 1 em android/version.properties)." >&2
+  exit 1
+fi
+if [ -z "$VERSION_NAME" ]; then
+  echo "ERRO: VERSION_NAME ausente (android/version.properties)." >&2
   exit 1
 fi
 
@@ -39,10 +80,10 @@ if [ "$VARIANT" = "tv" ]; then
   sed -i 's/IS_TV = false/IS_TV = true/' "$OUT/src/java/com/nyxplayer/app/MainActivity.java"
 fi
 
-echo "1/6 recursos"
+echo "1/7 recursos"
 "$BT/aapt2.exe" compile --dir "$OUT/src/res" -o "$OUT/res.zip"
 
-echo "2/6 manifesto e recursos"
+echo "2/7 manifesto e recursos (versão $VERSION_NAME / código $VERSION_CODE)"
 "$BT/aapt2.exe" link \
   -o "$OUT/base.apk" \
   -I "$PLATFORM" \
@@ -51,26 +92,25 @@ echo "2/6 manifesto e recursos"
   --java "$OUT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 2 \
-  --version-name 1.1.0 \
+  --version-code "$VERSION_CODE" \
+  --version-name "$VERSION_NAME" \
   --auto-add-overlay
 
-echo "3/6 compilando Java"
+echo "3/7 compilando Java"
 javac --release 17 -encoding UTF-8 -classpath "$PLATFORM" -d "$OUT/classes" \
   $(find "$OUT/src/java" "$OUT/gen" -name '*.java')
 
-echo "4/6 gerando classes.dex"
+echo "4/7 gerando classes.dex"
 "$BT/d8.bat" --lib "$PLATFORM" --min-api 24 --output "$OUT/dex" \
   $(find "$OUT/classes" -name '*.class')
 
 python "$ROOT/tools/add_dex.py" "$OUT/base.apk" "$OUT/dex/classes.dex"
 
-echo "5/6 alinhando"
+echo "5/7 alinhando"
 "$BT/zipalign.exe" -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 
 # --- Assinatura (release) -------------------------------------------------
-# Prioridade: vari?veis de ambiente > android/keystore/release.properties (local, gitignored)
-# > fallback legado debug.keystore (mesma chave das vers?es j? publicadas = preserva atualiza??o).
+# Prioridade: variáveis de ambiente > android/keystore/release.properties (local, gitignored).
 # NUNCA coloque senhas no repo. Veja android/keystore/release.properties.example.
 KEYSTORE_FILE="${NYX_KEYSTORE_FILE:-}"
 KEYSTORE_PASSWORD="${NYX_KEYSTORE_PASSWORD:-}"
@@ -78,7 +118,7 @@ KEY_ALIAS="${NYX_KEY_ALIAS:-}"
 KEY_PASSWORD="${NYX_KEY_PASSWORD:-}"
 PROPS="$ROOT/keystore/release.properties"
 if [ -z "$KEYSTORE_FILE" ] && [ -f "$PROPS" ]; then
-  while IFS='=' read -r k v; do
+  while IFS='=' read -r k v || [ -n "$k" ]; do
     k="$(echo "$k" | tr -d '\r' | xargs)"
     v="$(echo "${v:-}" | tr -d '\r')"
     case "$k" in
@@ -90,27 +130,19 @@ if [ -z "$KEYSTORE_FILE" ] && [ -f "$PROPS" ]; then
   done < "$PROPS"
 fi
 
-# fallback: usa a keystore de release local (preserva a assinatura j? publicada)
-# Senhas NUNCA ficam no c?digo/repo: forne?a via android/keystore/release.properties (local, gitignored) ou vari?veis NYX_*.
 if [ -z "$KEYSTORE_FILE" ]; then
-  if [ -f "$ROOT/keystore/nyxplayer-release.keystore" ]; then
-    KEYSTORE_FILE="$ROOT/keystore/nyxplayer-release.keystore"
-  elif [ -f "$ROOT/debug.keystore" ]; then
-    KEYSTORE_FILE="$ROOT/debug.keystore"
-  fi
-  KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
-  echo "AVISO: usando keystore de fallback ($KEYSTORE_FILE). Configure android/keystore/release.properties ou vari?veis NYX_*." >&2
+  echo "ERRO: keystore de release não configurada. Preencha android/keystore/release.properties (veja .example) ou defina NYX_*." >&2
+  exit 1
 fi
 
-# resolve caminho relativo ao diret?rio android/
+# resolve caminho relativo ao diretório android/
 case "$KEYSTORE_FILE" in
   /*|[A-Za-z]:/*|[A-Za-z]:\\*) ;;
   *) KEYSTORE_FILE="$ROOT/$KEYSTORE_FILE" ;;
 esac
 
 if [ ! -f "$KEYSTORE_FILE" ]; then
-  echo "ERRO: keystore n?o encontrado: $KEYSTORE_FILE" >&2
-  echo "Copie/defina a keystore de release e preencha android/keystore/release.properties (veja .example)." >&2
+  echo "ERRO: keystore não encontrada: $KEYSTORE_FILE" >&2
   exit 1
 fi
 if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
@@ -118,7 +150,7 @@ if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ];
   exit 1
 fi
 
-echo "6/6 assinando (alias: $KEY_ALIAS)"
+echo "6/7 assinando (alias: $KEY_ALIAS)"
 "$BT/apksigner.bat" sign \
   --ks "$KEYSTORE_FILE" \
   --ks-pass "pass:$KEYSTORE_PASSWORD" \
@@ -129,7 +161,33 @@ echo "6/6 assinando (alias: $KEY_ALIAS)"
 
 "$BT/apksigner.bat" verify --print-certs "$ROOT/$OUTNAME" | head -4
 
+# Impede publicar um APK com assinatura diferente da já usada pelos usuários
+# (o Android só instala atualização por cima se a assinatura for a mesma).
+CERT_FILE="$ROOT/release-cert.sha256"
+if [ -f "$CERT_FILE" ]; then
+  EXPECTED_CERT="$(tr -d '[:space:]' < "$CERT_FILE" | tr 'A-F' 'a-f')"
+  ACTUAL_CERT="$("$BT/apksigner.bat" verify --print-certs "$ROOT/$OUTNAME" | grep -i 'certificate SHA-256 digest' | head -1 | sed 's/.*: *//' | tr -d '[:space:]' | tr 'A-F' 'a-f')"
+  if [ -n "$EXPECTED_CERT" ] && [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+    rm -f "$ROOT/$OUTNAME"
+    echo "ERRO: a keystore configurada gerou um certificado diferente do certificado de release do NyxPlayer." >&2
+    echo "Use a mesma keystore das versões publicadas (certificado esperado: $EXPECTED_CERT)." >&2
+    exit 1
+  fi
+fi
+
 # Copia para o site, para o download público.
 mkdir -p "$ROOT/../public/downloads"
 cp "$ROOT/$OUTNAME" "$ROOT/../public/downloads/$OUTNAME"
 ls -lh "$ROOT/$OUTNAME" "$ROOT/../public/downloads/$OUTNAME"
+
+echo "7/7 atualizando metadados de atualização"
+APK_SHA="$(sha256sum "$ROOT/../public/downloads/$OUTNAME" | awk '{print $1}')"
+APK_SIZE="$(stat -c%s "$ROOT/../public/downloads/$OUTNAME")"
+python "$ROOT/tools/update_release_meta.py" \
+  --file "$ROOT/../src/data/appReleases.json" \
+  --variant "$VARIANT" \
+  --version-code "$VERSION_CODE" \
+  --version-name "$VERSION_NAME" \
+  --sha256 "$APK_SHA" \
+  --size "$APK_SIZE" \
+  --notes "$VERSION_NOTES"

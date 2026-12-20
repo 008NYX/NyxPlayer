@@ -3,7 +3,7 @@ import { ADMIN_COOKIE, verifySession } from './session';
 import { clientIpFromHeaders, getAdminAccessState, isDeviceAllowed, isIpAllowed } from './adminAccess';
 
 export async function isAdmin(): Promise<boolean> {
-  const session = await verifySession(cookies().get(ADMIN_COOKIE)?.value);
+  const session = await verifySession((await cookies()).get(ADMIN_COOKIE)?.value);
   if (session?.role !== 'admin') return false;
 
   const deviceId = (session.deviceId || '').trim();
@@ -11,7 +11,7 @@ export async function isAdmin(): Promise<boolean> {
 
   // O cliente admin envia o ID do dispositivo em toda requisição.
   // Exigir correspondência bloqueia sessão/cookie copiado para outro dispositivo.
-  const h = headers();
+  const h = await headers();
   const headerDevice = (h.get('x-admin-device') || '').trim();
   if (!headerDevice || headerDevice !== deviceId) return false;
 

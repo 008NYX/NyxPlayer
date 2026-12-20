@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getEvents, getEventCategories } from "@/services/content";
 import { canWatchNow } from "@/lib/authServer";
 import { isKidsSession } from "@/lib/kidsServer";
+import { logServerError } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
       { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Erro ao buscar eventos";
-    return NextResponse.json({ ok: false, error: msg }, { status: 502 });
+    logServerError("superflix/eventos", e);
+    return NextResponse.json({ ok: false, error: "Não foi possível carregar os eventos agora." }, { status: 502 });
   }
 }

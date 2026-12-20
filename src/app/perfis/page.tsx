@@ -95,7 +95,7 @@ function ProfilesInner() {
   }
 
   function clickProfile(p: ProfileInfo) {
-    if (managing) { openEdit(p); return; }
+    if (managing && canManage) { openEdit(p); return; }
     setError(null);
     if (p.hasPin) {
       setPinFor(p);
@@ -249,7 +249,7 @@ function ProfilesInner() {
     return (
       <div className="min-h-screen grid place-items-center bg-bg px-4">
         <div className="text-center max-w-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img src="/favicon.svg" alt="NyxPlayer" className="h-12 w-12 mx-auto rounded-xl mb-4" />
           <h1 className="font-display text-2xl font-extrabold text-text">Entre para escolher seu perfil</h1>
           <p className="mt-2 text-sm text-text-muted">Os perfis ficam dentro da sua conta NyxPlayer.</p>
@@ -260,13 +260,14 @@ function ProfilesInner() {
   }
 
   const canAdd = profiles.length < limit;
+  const canManage = active?.kind === "adult";
 
   return (
     <div className="relative min-h-screen bg-bg text-text">
       <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-8 sm:px-8">
         <header className="flex items-center justify-between gap-4">
           <Link href="/perfis" className="flex items-center gap-2.5" aria-label="NyxPlayer perfis">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img src="/favicon.svg" alt="NyxPlayer" className="h-9 w-9 rounded-lg" />
             <span className="font-display text-xl font-extrabold tracking-[-0.03em]">Nyx<span className="text-brand-light">Player</span></span>
           </Link>
@@ -313,7 +314,7 @@ function ProfilesInner() {
                       isActive ? "ring-brand" : "ring-line group-hover:ring-brand/60",
                       "group-focus-visible:ring-brand"
                     )}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img src={p.avatar} alt={p.name} className="h-full w-full object-cover" />
                       {p.kind === "kids" && (
                         <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-brand px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-bg">
@@ -341,7 +342,7 @@ function ProfilesInner() {
               );
             })}
 
-            {canAdd && (
+            {canAdd && canManage && (
               <div className="flex flex-col items-center">
                 <button
                   type="button"
@@ -360,13 +361,21 @@ function ProfilesInner() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => { setManaging((v) => !v); setNotice(null); setError(null); }}
-            className="btn-ghost mt-10 px-6 py-2.5"
-          >
-            {managing ? <><Check size={16} /> Concluir</> : <><Pencil size={15} /> Gerenciar perfis</>}
-          </button>
+          {canManage ? (
+            <button
+              type="button"
+              onClick={() => { setManaging((v) => !v); setNotice(null); setError(null); }}
+              className="btn-ghost mt-10 px-6 py-2.5"
+            >
+              {managing ? <><Check size={16} /> Concluir</> : <><Pencil size={15} /> Gerenciar perfis</>}
+            </button>
+          ) : (
+            <p className="mt-10 max-w-md text-center text-xs text-text-dim">
+              {active?.kind === "kids"
+                ? "Perfil infantil ativo: para gerenciar perfis, entre em um perfil adulto."
+                : "Escolha um perfil para entrar."}
+            </p>
+          )}
           {!managing && profiles.length > 0 && (
             <p className="mt-3 text-xs text-text-dim">Clique no seu perfil para entrar. Perfis com cadeado pedem senha.</p>
           )}
@@ -377,7 +386,7 @@ function ProfilesInner() {
       {pinFor && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Senha do perfil ${pinFor.name}`}>
           <form onSubmit={submitPin} className="w-full max-w-sm rounded-[14px] border border-line bg-bg-card p-6 shadow-2xl animate-popIn">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img src={pinFor.avatar} alt={pinFor.name} className="mx-auto h-20 w-20 rounded-2xl object-cover ring-2 ring-line" />
             <h3 className="mt-4 text-center font-display text-xl font-bold">{pinFor.name}</h3>
             <p className="mt-1 flex items-center justify-center gap-1.5 text-center text-sm text-text-muted"><Lock size={13} /> Perfil privado. Digite a senha.</p>
@@ -416,7 +425,7 @@ function ProfilesInner() {
               {/* Prévia */}
               <div className="flex flex-col items-center gap-3">
                 <div className="relative h-28 w-28 overflow-hidden rounded-2xl bg-bg-hover ring-2 ring-line">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img src={avatar} alt="Foto do perfil" className="h-full w-full object-cover" />
                   {kind === "kids" && (
                     <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-brand px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-bg"><Baby size={9} /> Kids</span>
@@ -458,7 +467,7 @@ function ProfilesInner() {
                         )}
                         aria-label={`Escolher foto ${a.split("/").pop()?.replace(".svg", "")}`}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         <img src={a} alt="" className="h-full w-full object-cover" />
                         {avatar === a && (
                           <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-brand text-bg"><Check size={12} /></span>
@@ -511,22 +520,22 @@ function ProfilesInner() {
                       className="mt-1 h-5 w-5 shrink-0 accent-[rgb(var(--c-brand))]"
                     />
                   </label>
+                  {editor.mode === "edit" && editor.profile.hasPin && (
+                    <label className="mt-3 block">
+                      <span className="text-[11px] text-text-muted">Senha atual</span>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={currentPin}
+                        onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="Confirme para alterar este perfil"
+                        className="input mt-1 h-10"
+                      />
+                    </label>
+                  )}
                   {pinEnabled && (
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      {editor.mode === "edit" && editor.profile.hasPin && (
-                        <label className="block">
-                          <span className="text-[11px] text-text-muted">Senha atual</span>
-                          <input
-                            type="password"
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={currentPin}
-                            onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                            placeholder="Para confirmar a mudança"
-                            className="input mt-1 h-10"
-                          />
-                        </label>
-                      )}
+                    <div className="mt-3">
                       <label className="block">
                         <span className="text-[11px] text-text-muted">
                           {editor.mode === "edit" && editor.profile.hasPin ? "Nova senha (opcional)" : "Senha do perfil"}

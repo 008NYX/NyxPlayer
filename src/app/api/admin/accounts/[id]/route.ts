@@ -14,7 +14,8 @@ const patchSchema = z.object({
   clearDevices: z.boolean().optional(),
 });
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   if (!(await isAdmin())) {
     return NextResponse.json({ ok: false, error: 'Acesso negado' }, { status: 401 });
   }
@@ -23,7 +24,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message || 'Dados inválidos.' }, { status: 400 });
   }
   try {
-    const account = await updateAccount(params.id, parsed.data);
+    const account = await updateAccount(id, parsed.data);
     if (!account) return NextResponse.json({ ok: false, error: 'Conta não encontrada.' }, { status: 404 });
     return NextResponse.json({ ok: true, data: toPublic(account) });
   } catch (e) {
@@ -33,12 +34,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   if (!(await isAdmin())) {
     return NextResponse.json({ ok: false, error: 'Acesso negado' }, { status: 401 });
   }
   try {
-    const removed = await deleteAccount(params.id);
+    const removed = await deleteAccount(id);
     if (!removed) return NextResponse.json({ ok: false, error: 'Conta não encontrada.' }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (e) {

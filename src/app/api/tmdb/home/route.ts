@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getKidsHome, getPopular, getTopRated, getTrendingAll } from '@/services/tmdb';
 import { isKidsSession } from '@/lib/kidsServer';
 import type { TmdbDetails } from '@/types';
+import { logServerError } from '@/lib/apiError';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +56,7 @@ export async function GET() {
       { headers: { 'Cache-Control': 's-maxage=900, stale-while-revalidate=1800' } }
     );
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Erro ao carregar categorias';
-    return NextResponse.json({ ok: false, error: msg, data: [] }, { status: 502 });
+    logServerError('tmdb/home', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível carregar os destaques agora.', data: [] }, { status: 502 });
   }
 }

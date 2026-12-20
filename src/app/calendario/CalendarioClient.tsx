@@ -65,7 +65,7 @@ export function CalendarioClient() {
     return (
       <KidsBlocked
         title="Calendário indisponível no perfil Kids"
-        text="O calendário geral de lançamentos não faz parte da seleção infantil. Explore os catálogos infantis de filmes, séries, animes e doramas."
+        text="O calendário geral de lançamentos não faz parte da seleção infantil. Explore os catálogos infantis de filmes, séries e animes."
       />
     );
   }

@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { accountEndsAt, findByUsername, isExpired, isTrialExpired, registerDevice, screensOf, verifyPassword } from '@/lib/accounts';
 import { SESSION_COOKIE, SESSION_HOURS, isHttpsRequest, sessionCookieOptions, signSession } from '@/lib/session';
 import { rateLimitPersistent, resetRateLimitPersistent } from '@/lib/persistentRateLimit';
+import { logServerError } from '@/lib/apiError';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,8 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = (req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'local').split(',')[0].trim();
-  const limitKey = `login:${ip}:${parsed.data.username.toLowerCase()}`;
+  const username = parsed.data.username.trim();
+  const limitKey = `login:${ip}:${username.toLowerCase()}`;
   const limited = await rateLimitPersistent(limitKey, 8, 5 * 60_000);
   if (!limited.ok) {
     return NextResponse.json(
@@ -29,7 +31,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const account = await findByUsername(parsed.data.username);
+    const account = await findByUsername(username);
     const valid = account ? await verifyPassword(account, parsed.data.password) : false;
     if (!account || !valid) {
       return NextResponse.json({ ok: false, error: 'Usuário ou senha inválidos.' }, { status: 401 });
@@ -68,8 +70,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(maxAge, isHttpsRequest(req)));
     return res;
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Não foi possível entrar no momento.';
-    const isStorage = /armazenamento|kv|persist|salvar|mongodb|mongo|ECONN|ETIMEDOUT|ENOTFOUND|timeout|auth/i.test(message);
-    return NextResponse.json({ ok: false, error: isStorage ? message : 'Não foi possível entrar no momento.' }, { status: 503 });
+    logServerError('auth/login', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível entrar no momento. Tente novamente.' }, { status: 503 });
   }
 }

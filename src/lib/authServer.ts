@@ -10,7 +10,7 @@ const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 // A sessão só vale enquanto o dispositivo (sid) ocupar uma vaga ativa da conta:
 // quando outra tela toma a vaga, esta sessão é desconectada.
 export async function getSessionAccount() {
-  const session = await verifySession(cookies().get(SESSION_COOKIE)?.value);
+  const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!session || session.role !== 'user') return null;
   if (!session.sid || !session.sid.trim()) return null;
   const account = await findById(session.sub);
@@ -36,7 +36,7 @@ export async function canWatchNow(): Promise<boolean> {
 
 // Perfil ativo desta sessão: o cookie só vale se o perfil existir na conta.
 export async function getActiveProfileId(accountId: string): Promise<string | null> {
-  const id = cookies().get(PROFILE_COOKIE)?.value;
+  const id = (await cookies()).get(PROFILE_COOKIE)?.value;
   if (!id) return null;
   try {
     const list = await readProfiles(accountId);

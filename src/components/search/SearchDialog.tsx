@@ -56,7 +56,7 @@ export function SearchDialog({ open, onClose }: Props) {
   const go = (href: string) => { onClose(); setQ(''); router.push(href); };
   const total = channels.length + events.length + titles.length;
   const chips: [string, string][] = isKids
-    ? [['Filmes', '/filmes'], ['Séries', '/series'], ['Animes', '/animes'], ['Doramas', '/doramas']]
+    ? [['Filmes', '/filmes'], ['Séries', '/series'], ['Animes', '/animes']]
     : [['Filmes', '/filmes'], ['Séries', '/series'], ['Animes', '/animes'], ['Canais', '/canais']];
 
   if (!open) return null;
@@ -144,8 +144,8 @@ export function SearchDialog({ open, onClose }: Props) {
             <div>
               <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted flex items-center gap-2"><Trophy size={13}/> Eventos</p>
               <div className="space-y-1">
-                {events.map(ev => (
-                  <button key={ev.id || String(Math.random())} onClick={() => ev.id && go(`/eventos?event=${encodeURIComponent(ev.id)}`)} className="w-full flex items-center gap-3 p-2.5 rounded-lg hover:bg-bg-hover transition text-left group">
+                {events.map((ev, index) => (
+                  <button key={ev.id || index} onClick={() => ev.id && go(`/eventos?event=${encodeURIComponent(ev.id)}`)} className="w-full flex items-center gap-3 p-2.5 rounded-lg hover:bg-bg-hover transition text-left group">
                     <div className="w-11 h-11 rounded-md bg-surface-2 border border-line flex items-center justify-center overflow-hidden shrink-0">
                       {(ev.event_logo || ev.competition_logo) ? <img src={ev.event_logo || ev.competition_logo} alt="" className="max-w-[80%] max-h-[80%] object-contain" /> : <Trophy size={18} className="text-text-muted"/>}
                     </div>

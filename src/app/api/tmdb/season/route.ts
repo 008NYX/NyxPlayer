@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDetails, getSeason } from "@/services/tmdb";
 import { isKidsSafe } from "@/lib/kids";
 import { isKidsSession } from "@/lib/kidsServer";
+import { logServerError } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id") || "";
-  const season = Number(searchParams.get("season") || "1");
+  const seasonRaw = Number(searchParams.get("season") || "1");
+  const season = Number.isFinite(seasonRaw) ? Math.max(0, Math.min(200, Math.floor(seasonRaw))) : 1;
   if (!id) return NextResponse.json({ ok: false, error: 'id obrigatório' }, { status: 400 });
   try {
     if (await isKidsSession()) {
@@ -24,7 +26,7 @@ export async function GET(req: NextRequest) {
     if (!data) return NextResponse.json({ ok: false, error: 'Temporada não encontrada' }, { status: 404 });
     return NextResponse.json({ ok: true, data }, { headers: { 'Cache-Control': 's-maxage=3600, stale-while-revalidate=86400' } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Erro TMDB';
-    return NextResponse.json({ ok: false, error: msg }, { status: 502 });
+    logServerError('tmdb/season', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível carregar a temporada agora.' }, { status: 502 });
   }
 }

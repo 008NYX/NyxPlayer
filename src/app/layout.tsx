@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/layout/Providers";
@@ -7,6 +7,8 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { HideOn } from "@/components/layout/HideOn";
 import { TvMode } from "@/components/layout/TvMode";
+import { TvKeyboard } from "@/components/layout/TvKeyboard";
+import { SupportWidget } from "@/components/support/SupportWidget";
 import { site } from "@/config/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -27,6 +29,9 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   applicationName: site.name,
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: site.name },
+};
+
+export const viewport: Viewport = {
   themeColor: "#0b0d12",
 };
 
@@ -40,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <ProfileProvider>
             <TvMode />
+            <TvKeyboard />
             <div className="min-h-screen flex flex-col">
               <HideOn paths={["/", "/login", "/perfis"]}>
                 <Header />
@@ -49,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Footer />
               </HideOn>
             </div>
+            <SupportWidget />
           </ProfileProvider>
         </Providers>
       </body>

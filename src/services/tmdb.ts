@@ -2,8 +2,8 @@ import { TmdbDetails, TmdbSeason } from '@/types';
 import { KIDS_MAX_AGE, isKidsSafe, isKidsSafeListItem } from '@/lib/kids';
 
 const TMDB = 'https://api.themoviedb.org/3';
-// A chave vem somente do ambiente (TMDB_API_KEY no .env.local / deploy).
-const KEY = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY || process.env.TMDB_KEY || '';
+// A chave vem somente do ambiente do servidor (TMDB_API_KEY no .env.local / deploy).
+const KEY = (process.env.TMDB_API_KEY || '').trim();
 
 function hasKey() { return Boolean(KEY); }
 

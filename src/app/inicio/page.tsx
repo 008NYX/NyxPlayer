@@ -444,7 +444,7 @@ export default function InicioPage() {
                     <Link href={`/canais?canal=${encodeURIComponent(ch.id)}`} className="group block">
                       <div className="relative aspect-video overflow-hidden rounded-[14px] border border-line bg-surface-2 transition-colors duration-200 group-hover:border-brand/60">
                         <div className="absolute inset-0 grid place-items-center p-6">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          { }
                           {ch.logo_url ? <img src={ch.logo_url} alt={ch.name} className="max-h-full max-w-full object-contain opacity-90 transition duration-300 group-hover:scale-105 group-hover:opacity-100" loading="lazy" /> : <Tv size={26} className="text-text-dim" />}
                         </div>
                         <span className="absolute left-2.5 top-2.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-white/90">Ao vivo</span>
@@ -468,7 +468,7 @@ export default function InicioPage() {
                   <CarouselItem key={ev.id || idx} className="w-[68vw] sm:w-[44vw] md:w-[32vw] lg:w-[23vw] xl:w-[19vw] max-w-[340px]">
                     <Link href="/eventos" className="group block">
                       <div className="relative aspect-video overflow-hidden rounded-[14px] border border-line bg-surface-2 transition-colors duration-200 group-hover:border-brand/60">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         {ev.event_logo || ev.image || ev.thumbnail ? <img src={ev.event_logo || ev.image || ev.thumbnail} alt={ev.name} className="h-full w-full object-cover opacity-90 transition duration-300 group-hover:scale-105" loading="lazy" /> : <div className="grid h-full w-full place-items-center text-text-dim"><Radio size={26} /></div>}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                         <span className="badge-live absolute left-2.5 top-2.5">AO VIVO</span>
@@ -495,7 +495,7 @@ export default function InicioPage() {
                   return (
                     <Link key={`${item.tmdb_id}-${idx}`} href={href} className="surface group flex gap-4 p-3 hover:border-brand/50">
                       <div className="h-[84px] w-[56px] shrink-0 overflow-hidden rounded-lg bg-surface-2 border border-line">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         {item.poster ? <img src={imgUrl(item.poster, "w342") || item.poster} alt={title} className="h-full w-full object-cover" loading="lazy" /> : null}
                       </div>
                       <div className="min-w-0 py-0.5">

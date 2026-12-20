@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 const schema = z.object({
   username: z
-    .string({ required_error: 'Informe o usuário.' })
+    .string({ error: 'Informe o usuário.' })
     .trim()
     .min(3, 'Usuário deve ter pelo menos 3 caracteres.')
     .max(32, 'Usuário deve ter no máximo 32 caracteres.')

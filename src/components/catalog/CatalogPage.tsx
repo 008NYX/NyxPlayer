@@ -8,6 +8,7 @@ import { usePlayerSettings } from "@/hooks/usePlayerSettings";
 import { useProfile } from "@/components/profile/ProfileProvider";
 import { isAdultText } from "@/lib/adult";
 import { KIDS_GENRES } from "@/lib/kids";
+import { KidsBlocked } from "@/components/profile/KidsBlocked";
 
 const PAGE = 24;
 
@@ -70,6 +71,11 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
     if (!profileReady) return;
     let alive = true;
     setLoadingIds(true); setErr(null); setVisible(PAGE);
+
+    if (isKids && kind === 'dorama') {
+      setDetails({}); setIds([]); setLoadingIds(false);
+      return () => { alive = false; };
+    }
 
     if (isKids) {
       setDetails({}); setIds([]); setKidsPage(1); setKidsTotalPages(1);
@@ -206,6 +212,15 @@ export function CatalogPage({ kind, title, subtitle }: { kind: MediaKind; title:
   const pageSubtitle = isKids ? 'Somente conteúdo infantil e familiar, com classificação até 12 anos.' : subtitle;
   const hasMore = isKids ? kidsPage < kidsTotalPages : visible < filtered.length;
   const activeGenreName = activeGenres.find((g) => g.slug === genre)?.name || genre;
+
+  if (isKids && kind === 'dorama') {
+    return (
+      <KidsBlocked
+        title="Doramas indisponíveis no perfil Kids"
+        text="Os doramas não fazem parte da seleção infantil. Explore filmes, séries e animes para crianças."
+      />
+    );
+  }
 
   return (
     <div className="container-app pt-28 pb-20">

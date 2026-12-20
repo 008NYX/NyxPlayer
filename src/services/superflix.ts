@@ -1,6 +1,6 @@
 import { CalendarItem, Channel, ChannelCategory, Genre, SearchResult, SportEvent, MediaKind } from '@/types';
 
-const BASE = process.env.SUPERFLIX_BASE || process.env.NEXT_PUBLIC_SUPERFLIX_BASE || 'https://superflixapi.boats';
+const BASE = (process.env.SUPERFLIX_BASE || 'https://superflixapi.boats').replace(/\/+$/, '');
 
 type Params = Record<string, string | number | undefined | null>;
 
@@ -13,7 +13,7 @@ function buildUrl(path: string, params: Params = {}) {
 async function fetchJson<T>(url: string, revalidate = 300): Promise<T> {
   const isServer = typeof window === 'undefined';
   const res = await fetch(url, isServer ? { next: { revalidate } } : { cache: 'no-store' });
-  if (!res.ok) throw new Error(`SuperFlixAPI ${res.status}: ${url}`);
+  if (!res.ok) throw new Error(`SuperFlixAPI indisponível (${res.status})`);
   return res.json() as Promise<T>;
 }
 
@@ -87,7 +87,7 @@ export async function getEventCategories(): Promise<{ id: string; name: string }
 export async function getCalendar(): Promise<CalendarItem[]> {
   const url = buildUrl('/calendario.php');
   const res = await fetch(url, typeof window === 'undefined' ? { next: { revalidate: 300 } } : { cache: 'no-store' });
-  if (!res.ok) throw new Error(`Calendario ${res.status}`);
+  if (!res.ok) throw new Error(`Calendário indisponível (${res.status})`);
   const data = await res.json();
   return Array.isArray(data) ? data : [];
 }

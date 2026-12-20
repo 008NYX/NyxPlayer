@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getActiveProfileId, getSessionAccount } from '@/lib/authServer';
 import { libraryOwnerKey, readWatched, toggleWatched } from '@/lib/library';
+import { logServerError } from '@/lib/apiError';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,8 +24,8 @@ export async function GET() {
   try {
     return NextResponse.json({ ok: true, data: await readWatched(await ownerKeyFor(account.id)) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Não foi possível ler a lista.';
-    return NextResponse.json({ ok: false, error: message }, { status: 503 });
+    logServerError('library:watched:get', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível carregar sua lista agora.' }, { status: 503 });
   }
 }
 
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
     const watched = await toggleWatched(await ownerKeyFor(account.id), { ...parsed.data, watchedAt: Date.now() });
     return NextResponse.json({ ok: true, data: { watched } }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Não foi possível salvar.';
-    return NextResponse.json({ ok: false, error: message }, { status: 503 });
+    logServerError('library:watched:post', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível atualizar sua lista agora.' }, { status: 503 });
   }
 }

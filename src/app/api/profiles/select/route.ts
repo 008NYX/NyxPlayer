@@ -4,6 +4,7 @@ import { getSessionAccount } from '@/lib/authServer';
 import { PROFILE_COOKIE, ensureProfiles, toPublicProfile, verifyPin } from '@/lib/profiles';
 import { isHttpsRequest } from '@/lib/session';
 import { rateLimitPersistent, resetRateLimitPersistent } from '@/lib/persistentRateLimit';
+import { logServerError } from '@/lib/apiError';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     });
     return res;
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Não foi possível entrar no perfil.';
-    return NextResponse.json({ ok: false, error: message }, { status: 503 });
+    logServerError('profiles:select', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível entrar no perfil agora.' }, { status: 503 });
   }
 }

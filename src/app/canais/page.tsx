@@ -70,7 +70,7 @@ function CanaisInner() {
     return (
       <KidsBlocked
         title="Canais indisponíveis no perfil Kids"
-        text="A TV ao vivo não faz parte da seleção infantil. Explore filmes, séries, animes e doramas com classificação até 12 anos."
+        text="A TV ao vivo não faz parte da seleção infantil. Explore filmes, séries e animes com classificação até 12 anos."
       />
     );
   }

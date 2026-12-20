@@ -38,7 +38,6 @@ export interface PublicAccount {
   trialEndsAt?: string;
   trialExpired?: boolean;
   endsAt?: string | null;
-  notes?: string;
   disabled?: boolean;
   profileLimit?: number;
 }
@@ -174,7 +173,6 @@ export function toPublic(account: Account): PublicAccount {
     trialEndsAt: account.trialEndsAt,
     trialExpired: account.trial ? isTrialExpired(account) : false,
     endsAt: account.trial ? account.trialEndsAt || account.expiresAt : account.expiresAt,
-    notes: account.notes,
     disabled: account.disabled || false,
     profileLimit: account.profileLimit,
   };

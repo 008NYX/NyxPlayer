@@ -2,11 +2,13 @@ import { DetailPageLoader } from "@/components/media/DetailPageLoader";
 import { hasValidSession } from "@/lib/authServer";
 import type { Metadata } from "next";
 
-export function generateMetadata({ params }: { params: { id: string } }): Metadata {
-  return { title: `Anime ${params.id} | NyxPlayer` };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return { title: `Anime ${id} | NyxPlayer` };
 }
 
-export default async function Page({ params }: { params: { id: string } }) {
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const authenticated = await hasValidSession();
-  return <DetailPageLoader kind="anime" id={params.id} authenticated={authenticated} />;
+  return <DetailPageLoader kind="anime" id={id} authenticated={authenticated} />;
 }

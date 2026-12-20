@@ -4,6 +4,7 @@ import { getCalendar } from "@/services/content";
 import { isKidsSafe, isKidsSafeListItem } from "@/lib/kids";
 import { isKidsSession } from "@/lib/kidsServer";
 import { CalendarItem, MediaKind, TmdbDetails } from "@/types";
+import { logServerError } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,8 @@ export async function GET(req: NextRequest) {
     }
 
     if (!id) return NextResponse.json({ ok: false, error: "id obrigatório" }, { status: 400 });
+    // Perfil kids não tem a seção de doramas.
+    if (kids && kind === "dorama") return kidsBlocked();
 
     const data = await getDetails(kind, id);
     if (data) {
@@ -86,7 +89,7 @@ export async function GET(req: NextRequest) {
     // never cache a bare fallback - it would lock the UI into "Filme #id" without poster
     return NextResponse.json({ ok: true, data: minimal, source: "fallback" }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Erro TMDB";
-    return NextResponse.json({ ok: false, error: msg }, { status: 502 });
+    logServerError("tmdb/details", e);
+    return NextResponse.json({ ok: false, error: "Não foi possível carregar os detalhes agora." }, { status: 502 });
   }
 }

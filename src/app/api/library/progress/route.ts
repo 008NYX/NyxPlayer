@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getActiveProfileId, getSessionAccount } from '@/lib/authServer';
 import { libraryOwnerKey, readProgress, removeProgress, saveProgress } from '@/lib/library';
+import { logServerError } from '@/lib/apiError';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,8 +30,8 @@ export async function GET() {
     const data = await readProgress(await ownerKeyFor(account.id));
     return NextResponse.json({ ok: true, data }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Não foi possível ler o progresso.';
-    return NextResponse.json({ ok: false, error: message }, { status: 503 });
+    logServerError('library:progress:get', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível carregar seu progresso agora.' }, { status: 503 });
   }
 }
 
@@ -43,8 +44,8 @@ export async function POST(req: NextRequest) {
     await saveProgress(await ownerKeyFor(account.id), { ...parsed.data, updatedAt: Date.now() });
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Não foi possível salvar o progresso.';
-    return NextResponse.json({ ok: false, error: message }, { status: 503 });
+    logServerError('library:progress:post', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível salvar seu progresso agora.' }, { status: 503 });
   }
 }
 
@@ -60,7 +61,7 @@ export async function DELETE(req: NextRequest) {
     await removeProgress(await ownerKeyFor(account.id), parsed.data.kind, parsed.data.id);
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Não foi possível remover.';
-    return NextResponse.json({ ok: false, error: message }, { status: 503 });
+    logServerError('library:progress:delete', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível atualizar seu progresso agora.' }, { status: 503 });
   }
 }

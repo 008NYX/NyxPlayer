@@ -1,21 +1,21 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 // Guarda o valor no aparelho. Quando a chave muda (troca de perfil), lê o valor
 // da nova chave antes de gravar, para não misturar dados entre perfis.
 export function useLocalStorage<T>(key: string | null, initial: T) {
-  const initialRef = useRef(initial);
+  const [initialValue] = useState(initial);
   const [stored, setStored] = useState<{ key: string; value: T } | null>(null);
 
   useEffect(() => {
     if (!key) return;
-    let value = initialRef.current;
+    let value = initialValue;
     try {
       const raw = localStorage.getItem(key);
       if (raw !== null) value = JSON.parse(raw) as T;
     } catch { /* ignore */ }
     setStored({ key, value });
-  }, [key]);
+  }, [key, initialValue]);
 
   useEffect(() => {
     if (!key || !stored || stored.key !== key) return;
@@ -25,13 +25,13 @@ export function useLocalStorage<T>(key: string | null, initial: T) {
   const setValue = useCallback((updater: T | ((prev: T) => T)) => {
     if (!key) return;
     setStored((prev) => {
-      const current = prev && prev.key === key ? prev.value : initialRef.current;
+      const current = prev && prev.key === key ? prev.value : initialValue;
       const value = typeof updater === "function" ? (updater as (p: T) => T)(current) : updater;
       return { key, value };
     });
-  }, [key]);
+  }, [key, initialValue]);
 
   const ready = !!key && stored !== null && stored.key === key;
-  const value = ready ? stored!.value : initialRef.current;
+  const value = ready ? stored!.value : initialValue;
   return [value, setValue, ready] as const;
 }

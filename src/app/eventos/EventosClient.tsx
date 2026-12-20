@@ -106,7 +106,7 @@ export function EventosClient() {
     return (
       <KidsBlocked
         title="Eventos indisponíveis no perfil Kids"
-        text="Os eventos esportivos não fazem parte da seleção infantil. Explore filmes, séries, animes e doramas com classificação até 12 anos."
+        text="Os eventos esportivos não fazem parte da seleção infantil. Explore filmes, séries e animes com classificação até 12 anos."
       />
     );
   }

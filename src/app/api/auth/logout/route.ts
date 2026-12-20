@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST() {
   try {
-    const session = await verifySession(cookies().get(SESSION_COOKIE)?.value);
+    const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
     if (session?.role === 'user' && session.sid) {
       await unregisterDevice(session.sub, session.sid);
     }

@@ -93,7 +93,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-16">
       <div className="w-full max-w-sm">
         <div className="mb-7 flex items-center justify-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img src="/favicon.svg" alt="NyxPlayer" width={40} height={40} className="h-10 w-10 rounded-lg" />
           <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-text">Nyx<span className="text-brand-light">Player</span></span>
         </div>

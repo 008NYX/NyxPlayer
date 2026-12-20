@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { isTvAppUserAgent } from "@/lib/tvApp";
 
 // Navegação por setas, para usar na TV com o controle remoto.
 // Move o foco para o elemento mais próximo na direção da seta.
@@ -63,11 +64,14 @@ function move(dir: "up" | "down" | "left" | "right") {
 
 export function TvMode() {
   useEffect(() => {
+    // No app de TV os campos de texto usam o teclado próprio do app:
+    // com o teclado fechado, as setas precisam navegar a partir do campo.
+    const tvApp = isTvAppUserAgent();
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       // Não atrapalha quem está digitando nem quando há menu/dialogo aberto por teclado.
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (!tvApp && (tag === "input" || tag === "textarea" || tag === "select")) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
 
       const map: Record<string, "up" | "down" | "left" | "right"> = {

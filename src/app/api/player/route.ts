@@ -6,6 +6,7 @@ import { isKidsSafe } from '@/lib/kids';
 import { isKidsSession } from '@/lib/kidsServer';
 import { getDetails } from '@/services/tmdb';
 import { buildPlayerSources } from '@/services/content';
+import { logServerError } from '@/lib/apiError';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +39,13 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const account = await getSessionAccount();
+  let account;
+  try {
+    account = await getSessionAccount();
+  } catch (e) {
+    logServerError('player', e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível liberar o player agora. Tente novamente.' }, { status: 503 });
+  }
   if (!account) {
     return NextResponse.json({ ok: false, error: 'Entre na sua conta para assistir.' }, { status: 401 });
   }

@@ -6,14 +6,14 @@ import { useProfile } from "@/components/profile/ProfileProvider";
 export function Footer() {
   const { active } = useProfile();
   const isKids = active?.kind === 'kids';
-  const nav = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Eventos') : site.nav;
+  const nav = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Eventos' && n.label !== 'Doramas') : site.nav;
 
   return (
     <footer className="relative mt-16 border-t border-line bg-bg-soft">
       <div className="container-app py-12 grid gap-10 md:grid-cols-12">
         <div className="md:col-span-5">
           <div className="flex items-center gap-2.5 mb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="h-8 w-8 rounded-[8px]" />
             <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-text">
               Nyx<span className="text-brand-light">Player</span>
@@ -47,6 +47,15 @@ export function Footer() {
               </>
             )}
             <li><Link href="/configuracoes" className="transition-colors hover:text-text">Configurações</Link></li>
+            <li>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event('nyx-support:open'))}
+                className="transition-colors hover:text-text"
+              >
+                Suporte
+              </button>
+            </li>
             <li><Link href={isKids ? '/perfis' : '/login'} className="transition-colors hover:text-text">{isKids ? 'Trocar perfil' : 'Minha conta'}</Link></li>
           </ul>
         </div>

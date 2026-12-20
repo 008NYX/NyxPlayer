@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { discoverByProvider } from "@/services/tmdb";
 import { isKidsSession } from "@/lib/kidsServer";
+import { logServerError } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,8 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const provider = Number(searchParams.get("provider") || "0");
   const kind = (searchParams.get("kind") || "all").toLowerCase();
-  const page = Math.max(1, Number(searchParams.get("page") || "1"));
+  const pageRaw = Number(searchParams.get("page") || "1");
+  const page = Number.isFinite(pageRaw) ? Math.max(1, Math.min(20, Math.floor(pageRaw))) : 1;
   if (!provider) return NextResponse.json({ ok: false, error: "provider ausente" }, { status: 400 });
   try {
     if (await isKidsSession()) {
@@ -36,7 +38,7 @@ export async function GET(req: NextRequest) {
     const data = await discoverByProvider(mappedKind, provider, page);
     return NextResponse.json({ ok: true, data: data.map((m) => ({ ...m, _kind: mappedKind })) }, { headers: { "Cache-Control": "s-maxage=900, stale-while-revalidate=1800" } });
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : "Erro no discover";
-    return NextResponse.json({ ok: false, error: msg, data: [] }, { status: 502 });
+    logServerError("tmdb/discover", e);
+    return NextResponse.json({ ok: false, error: "Não foi possível carregar a lista agora.", data: [] }, { status: 502 });
   }
 }

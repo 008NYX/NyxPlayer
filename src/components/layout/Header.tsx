@@ -15,7 +15,7 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const { loggedIn: logged, active: activeProfile } = useProfile();
   const isKids = activeProfile?.kind === 'kids';
-  const navItems = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Eventos') : site.nav;
+  const navItems = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Eventos' && n.label !== 'Doramas') : site.nav;
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 12);
@@ -47,7 +47,7 @@ export function Header() {
         <div className="container-app h-16 flex items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-6">
             <Link href="/inicio" className="flex shrink-0 items-center gap-2.5" aria-label="NyxPlayer início">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="h-8 w-8 rounded-[8px]" />
               <span className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-text">
                 Nyx<span className="text-brand-light">Player</span>
@@ -100,7 +100,7 @@ export function Header() {
                   title="Trocar de perfil"
                 >
                   {activeProfile ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                     
                     <img src={activeProfile.avatar} alt={activeProfile.name} className="h-6 w-6 rounded-full object-cover bg-bg-hover" />
                   ) : (
                     <span className="grid h-6 w-6 place-items-center rounded-full bg-brand/20 text-brand-light"><UserRound size={14} /></span>

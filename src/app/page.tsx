@@ -47,7 +47,7 @@ export default function Landing() {
       <header className="sticky top-0 z-50 border-b border-line bg-bg/90 backdrop-blur-xl">
         <div className="container-app h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2" aria-label="NyxPlayer">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="w-8 h-8 rounded-lg" />
             <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-text">
               Nyx<span className="text-brand-light">Player</span>
@@ -78,7 +78,7 @@ export default function Landing() {
       {/* Destaque */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img src="/bg/cinema.jpg" alt="" aria-hidden className="h-full w-full object-cover object-center opacity-60" />
           <div className="absolute inset-0 bg-bg/40" />
           <div className="absolute inset-0 bg-gradient-to-b from-bg/25 via-bg/60 to-bg" />
@@ -310,7 +310,7 @@ export default function Landing() {
       <footer className="border-t border-line bg-bg-soft">
         <div className="container-app py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-text-muted">
           <div className="flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img src="/favicon.svg" alt="NyxPlayer" width={28} height={28} className="w-7 h-7 rounded-lg" />
             <span className="font-semibold text-text">Nyx<span className="text-brand-light">Player</span></span>
           </div>

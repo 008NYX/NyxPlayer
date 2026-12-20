@@ -130,7 +130,7 @@ export default function ConfigPage() {
               Você continua com acesso ao site para explorar o catálogo. Para assistir, escolha um plano.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <a href="/#planos" className="btn-primary text-sm">Ver planos</a>
+              <Link href="/#planos" className="btn-primary text-sm">Ver planos</Link>
               <a
                 href={whatsappLink("Olá! Meu teste grátis terminou e quero continuar assistindo.")}
                 target="_blank"

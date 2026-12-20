@@ -32,7 +32,7 @@ function sameOrigin(req: NextRequest): boolean {
   }
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Rotas de página continuam livres (o Next trata o resto).

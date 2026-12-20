@@ -2,11 +2,13 @@ import { DetailPageLoader } from "@/components/media/DetailPageLoader";
 import { hasValidSession } from "@/lib/authServer";
 import type { Metadata } from "next";
 
-export function generateMetadata({ params }: { params: { id: string } }): Metadata {
-  return { title: `Dorama ${params.id} | NyxPlayer` };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return { title: `Dorama ${id} | NyxPlayer` };
 }
 
-export default async function Page({ params }: { params: { id: string } }) {
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const authenticated = await hasValidSession();
-  return <DetailPageLoader kind="dorama" id={params.id} authenticated={authenticated} />;
+  return <DetailPageLoader kind="dorama" id={id} authenticated={authenticated} />;
 }

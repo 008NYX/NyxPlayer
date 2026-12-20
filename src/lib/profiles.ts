@@ -217,7 +217,13 @@ export async function updateProfile(
     const next: Profile = { ...current };
     if (patch.name !== undefined) next.name = patch.name.trim();
     if (patch.avatar !== undefined) next.avatar = patch.avatar;
-    if (patch.kind !== undefined) next.kind = patch.kind === 'kids' ? 'kids' : 'adult';
+    if (patch.kind !== undefined) {
+      const nextKind: ProfileKind = patch.kind === 'kids' ? 'kids' : 'adult';
+      if (current.kind === 'adult' && nextKind === 'kids' && !list.some((p) => p.id !== id && p.kind === 'adult')) {
+        throw new Error('Mantenha pelo menos um perfil adulto na conta.');
+      }
+      next.kind = nextKind;
+    }
     if (patch.pin === null || patch.pin === '') {
       next.pinHash = undefined;
     } else if (newPinHash !== undefined) {
@@ -233,6 +239,9 @@ export async function deleteProfile(account: Account, id: string, currentPin?: s
     const profile = list.find((p) => p.id === id);
     if (!profile) throw new Error('Perfil não encontrado.');
     if (list.length <= 1) throw new Error('Mantenha pelo menos um perfil na conta.');
+    if (profile.kind === 'adult' && !list.some((p) => p.id !== id && p.kind === 'adult')) {
+      throw new Error('Mantenha pelo menos um perfil adulto na conta.');
+    }
     if (profile.pinHash) {
       const ok = await verifyPin(profile, currentPin || '');
       if (!ok) throw new Error('Senha do perfil incorreta.');

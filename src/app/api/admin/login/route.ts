@@ -122,8 +122,8 @@ export async function POST(req: NextRequest) {
     });
     return response;
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Erro ao validar acesso.';
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error('[admin/login]', e instanceof Error ? e.message : e);
+    return NextResponse.json({ ok: false, error: 'Não foi possível validar o acesso agora. Tente novamente.' }, { status: 503 });
   }
 }
 
