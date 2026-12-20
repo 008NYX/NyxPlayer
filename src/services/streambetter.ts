@@ -1,4 +1,4 @@
-import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
+import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult } from '@/types';
 
 const BASE = (process.env.STREAMBETTER_BASE || 'https://streambetter.me').replace(/\/+$/, '');
 
@@ -83,52 +83,6 @@ export async function getChannelCategories(): Promise<ChannelCategory[]> {
     .map((name) => ({ id: name, name }));
 }
 
-function fromGame(game: Json): SportEvent {
-  const data = (game.data ?? {}) as Json;
-  const timer = (data.timer ?? {}) as { start?: number };
-  const teams = (data.teams ?? {}) as Json;
-  const home = (teams.home ?? {}) as { name?: string };
-  const away = (teams.away ?? {}) as { name?: string };
-  const players = Array.isArray(game.players) ? (game.players as string[]) : [];
-  const start = typeof timer.start === 'number' ? timer.start * 1000 : 0;
-  const title = String(game.title ?? `${home.name ?? ''} x ${away.name ?? ''}`.trim());
-
-  return {
-    id: players[0]?.split('/').pop() || title,
-    name: title,
-    title,
-    sport: typeof game.sport === 'string' ? game.sport : undefined,
-    competition: typeof data.league === 'string' ? data.league : undefined,
-    image: typeof game.image === 'string' ? game.image : undefined,
-    event_logo: typeof game.image === 'string' ? game.image : undefined,
-    status: start && start <= Date.now() ? 'Ao vivo' : undefined,
-    date: start ? new Date(start).toISOString().slice(0, 10) : undefined,
-    time: start ? new Date(start).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : undefined,
-    play_event_url: players[0],
-  };
-}
-
-export async function getEvents(params: { q?: string } = {}): Promise<SportEvent[]> {
-  const [games, events] = await Promise.all([
-    getJson<{ games?: Json[] }>('/api/games', {}, 120),
-    getJson<{ events?: Json[] }>('/api/events', {}, 120),
-  ]);
-
-  const list: SportEvent[] = [
-    ...(games?.games ?? []).map(fromGame),
-    ...(events?.events ?? []).map(fromGame),
-  ];
-
-  if (!params.q) return list;
-  const q = params.q.toLowerCase();
-  return list.filter((e) => `${e.name ?? ''} ${e.competition ?? ''} ${e.sport ?? ''}`.toLowerCase().includes(q));
-}
-
-export async function getEventCategories(): Promise<{ id: string; name: string }[]> {
-  const data = await getJson<{ sports?: { name?: string }[] }>('/api/games', {}, 300);
-  return (data?.sports ?? []).map((s) => String(s.name ?? '')).filter(Boolean).map((name) => ({ id: name, name }));
-}
-
 export async function getCalendar(): Promise<CalendarItem[]> {
   const data = await getJson<{ releases?: Json[] }>('/api/calendario', { limit: 100 }, 300);
   return (data?.releases ?? []).map((r) => ({
@@ -146,12 +100,10 @@ export async function getCalendar(): Promise<CalendarItem[]> {
 }
 
 export async function search(q: string, limit = 20): Promise<SearchResult> {
-  const [channels, events] = await Promise.all([getChannels({ q }), getEvents({ q })]);
-  const total = channels.length + events.length;
+  const channels = await getChannels({ q });
   return {
     channels: channels.slice(0, limit),
-    events: events.slice(0, limit),
-    meta: { query: q, total_channels: channels.length, total_events: events.length, total_results: total },
+    meta: { query: q, total_channels: channels.length, total_results: channels.length },
   };
 }
 

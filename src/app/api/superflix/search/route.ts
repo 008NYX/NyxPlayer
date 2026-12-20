@@ -62,9 +62,9 @@ export async function GET(req: Request) {
   const q = (searchParams.get("q") || "").trim();
   const rawLimit = Number(searchParams.get("limit") || "20");
   const limit = Number.isFinite(rawLimit) ? Math.min(30, Math.max(1, Math.floor(rawLimit))) : 20;
-  if (!q) return NextResponse.json({ ok: true, data: { channels: [], events: [], titles: [] } });
+  if (!q) return NextResponse.json({ ok: true, data: { channels: [], titles: [] } });
   try {
-    // Perfil kids: nunca busca canais/eventos e só devolve títulos confirmados até 12 anos.
+    // Perfil kids: nunca busca canais e só devolve títulos confirmados até 12 anos.
     if (await isKidsSession()) {
       const tmdb = await searchMulti(q).catch(() => []);
       const candidates = tmdb.filter((t) => isKidsSafeListItem(t)).slice(0, 24);
@@ -77,28 +77,27 @@ export async function GET(req: Request) {
       );
       const titles = checked.filter((t): t is TitleHit => t !== null).slice(0, limit);
       return NextResponse.json(
-        { ok: true, data: { channels: [], events: [], titles } },
+        { ok: true, data: { channels: [], titles } },
         { headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
     const [sf, tmdb] = await Promise.all([
-      search(q, limit).catch(() => ({ channels: [], events: [], meta: undefined })),
+      search(q, limit).catch(() => ({ channels: [], meta: undefined })),
       searchMulti(q).catch(() => []),
     ]);
-    // Links de player (canais/eventos) só saem para quem pode assistir.
+    // Links de player (canais) só saem para quem pode assistir.
     const canPlay = await canWatchNow();
     const channels = canPlay ? sf.channels : stripKeys(sf.channels, ["embed_url"]);
-    const events = canPlay ? sf.events : stripKeys(sf.events, ["play_event_url", "play_event_direct_url", "page_url", "embed_url", "embeds"]);
     const titles = (tmdb || []).slice(0, limit).map(toTitle);
     return NextResponse.json(
-      { ok: true, data: { ...sf, channels, events, titles } },
+      { ok: true, data: { ...sf, channels, titles } },
       { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (e: unknown) {
     logServerError("superflix/search", e);
     return NextResponse.json(
-      { ok: false, error: "Não foi possível buscar agora. Tente novamente.", data: { channels: [], events: [], titles: [] } },
+      { ok: false, error: "Não foi possível buscar agora. Tente novamente.", data: { channels: [], titles: [] } },
       { status: 502 }
     );
   }

@@ -1,4 +1,4 @@
-import { CalendarItem, Channel, ChannelCategory, Genre, SearchResult, SportEvent, MediaKind } from '@/types';
+import { CalendarItem, Channel, ChannelCategory, Genre, SearchResult, MediaKind } from '@/types';
 
 const BASE = (process.env.SUPERFLIX_BASE || 'https://superflixapi.boats').replace(/\/+$/, '');
 
@@ -56,9 +56,8 @@ export async function search(query: string, limit = 20): Promise<SearchResult> {
   const obj = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
   const nested = (obj.data && typeof obj.data === 'object' ? obj.data : {}) as Record<string, unknown>;
   const channels = Array.isArray(obj.channels) ? obj.channels : Array.isArray(nested.channels) ? nested.channels : [];
-  const events = Array.isArray(obj.events) ? obj.events : Array.isArray(nested.events) ? nested.events : [];
   const meta = (obj.meta || nested.meta) as SearchResult['meta'];
-  return { channels: channels as SearchResult['channels'], events: events as SearchResult['events'], meta };
+  return { channels: channels as SearchResult['channels'], meta };
 }
 
 // --- Channels ---
@@ -73,25 +72,6 @@ export async function getChannelCategories(): Promise<ChannelCategory[]> {
 }
 
 // --- Events ---
-function mapEvent(raw: SportEvent): SportEvent {
-  const direct = typeof raw.play_event_direct_url === 'string' && raw.play_event_direct_url.trim() ? raw.play_event_direct_url.trim() : undefined;
-  const mapped: SportEvent = { ...raw, play_event_url: direct || raw.play_event_url };
-  delete mapped.play_event_direct_url;
-  delete mapped.embeds;
-  return mapped;
-}
-
-export async function getEvents(params: { q?: string } = {}): Promise<SportEvent[]> {
-  const data = await lista<{ success?: boolean; data?: SportEvent[] }>({ category: 'eventos', ...params }, 120);
-  const rows = Array.isArray(data?.data) ? data.data : [];
-  return rows.map(mapEvent);
-}
-
-export async function getEventCategories(): Promise<{ id: string; name: string }[]> {
-  const data = await lista<{ success?: boolean; data?: { id: string; name: string }[] }>({ category: 'event_categories' }, 3600);
-  return Array.isArray(data?.data) ? data.data : [];
-}
-
 // --- Calendar ---
 export async function getCalendar(): Promise<CalendarItem[]> {
   const url = buildUrl('/calendario.php');

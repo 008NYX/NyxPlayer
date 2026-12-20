@@ -15,7 +15,7 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const { loggedIn: logged, active: activeProfile } = useProfile();
   const isKids = activeProfile?.kind === 'kids';
-  const navItems = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Eventos' && n.label !== 'Doramas') : site.nav;
+  const navItems = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Doramas') : site.nav;
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 12);

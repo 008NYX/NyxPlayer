@@ -32,30 +32,6 @@ export interface Channel {
 
 export interface ChannelCategory { id: string; name: string; }
 
-export interface SportEvent {
-  id?: string;
-  name?: string;
-  title?: string;
-  sport?: string;
-  category?: string;
-  league?: string;
-  competition?: string;
-  time?: string;
-  date?: string;
-  start_time?: string;
-  status?: string;
-  image?: string;
-  thumbnail?: string;
-  logo?: string;
-  event_logo?: string;
-  competition_logo?: string;
-  channels?: Channel[] | string[];
-  page_url?: string;
-  play_event_url?: string;
-  visual_model?: string;
-  [key: string]: unknown;
-}
-
 export interface CalendarItem {
   title: string;
   name?: string;
@@ -74,13 +50,12 @@ export interface CalendarItem {
 
 export interface SearchResult {
   channels: Channel[];
-  events: SportEvent[];
-  meta?: { query: string; total_channels: number; total_events: number; total_results: number };
+  meta?: { query: string; total_channels: number; total_results: number };
 }
 
 export interface HistoryItem {
   key?: string; // kind:id:s:e
-  kind: MediaKind | 'canal' | 'evento';
+  kind: MediaKind | 'canal';
   id: string;
   title: string;
   poster?: string;

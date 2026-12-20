@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Tv, Radio, Baby } from "lucide-react";
+import { ChevronRight, Tv, Baby } from "lucide-react";
 import { HeroBanner, HeroItem } from "@/components/media/HeroBanner";
 import { CarouselItem, MediaCarousel } from "@/components/media/MediaCarousel";
 import { MediaCard } from "@/components/media/MediaCard";
@@ -11,7 +11,7 @@ import { usePlayerSettings } from "@/hooks/usePlayerSettings";
 import { useProfile } from "@/components/profile/ProfileProvider";
 import { imgUrl } from "@/lib/utils";
 import { isAdultText, isAdultChannel } from "@/lib/adult";
-import { TmdbDetails, Channel, SportEvent, CalendarItem } from "@/types";
+import { TmdbDetails, Channel, CalendarItem } from "@/types";
 
 type CardItem = { id: string; title: string; image?: string; rating?: number; year?: string; href: string; badge?: string; kind: "filme" | "serie" | "anime" | "dorama" };
 
@@ -66,7 +66,6 @@ export default function InicioPage() {
   const [animes, setAnimes] = useState<CardItem[]>([]);
   const [doramas, setDoramas] = useState<CardItem[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
-  const [events, setEvents] = useState<SportEvent[]>([]);
   const [calendar, setCalendar] = useState<CalendarItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [continueCards, setContinueCards] = useState<ContinueCard[]>([]);
@@ -255,7 +254,7 @@ export default function InicioPage() {
     let alive = true;
     setLoading(true);
     setHero(null); setMovies([]); setSeries([]); setAnimes([]); setDoramas([]);
-    setChannels([]); setEvents([]); setCalendar([]); setHomeCats([]);
+    setChannels([]); setCalendar([]); setHomeCats([]);
 
     async function loadKids() {
       try {
@@ -295,17 +294,16 @@ export default function InicioPage() {
 
     async function loadAdult() {
       try {
-        const [mRes, sRes, aRes, dRes, cRes, eRes, calRes, hRes] = await Promise.all([
+        const [mRes, sRes, aRes, dRes, cRes, calRes, hRes] = await Promise.all([
           fetch("/api/superflix/catalog?category=filme&limit=18"),
           fetch("/api/superflix/catalog?category=serie&limit=14"),
           fetch("/api/superflix/catalog?category=anime&limit=14"),
           fetch("/api/superflix/catalog?category=dorama&limit=14"),
           fetch("/api/superflix/canais?limit=18"),
-          fetch("/api/superflix/eventos?limit=8"),
           fetch("/api/superflix/calendario"),
           fetch("/api/tmdb/home"),
         ]);
-        const [mJ, sJ, aJ, dJ, cJ, eJ, calJ, hJ] = await Promise.all([mRes.json(), sRes.json(), aRes.json(), dRes.json(), cRes.json(), eRes.json(), calRes.json(), hRes.json().catch(() => null)]);
+        const [mJ, sJ, aJ, dJ, cJ, calJ, hJ] = await Promise.all([mRes.json(), sRes.json(), aRes.json(), dRes.json(), cRes.json(), calRes.json(), hRes.json().catch(() => null)]);
         const mIds: string[] = mJ.data || [];
         const sIds: string[] = sJ.data || [];
         const aIds: string[] = aJ.data || [];
@@ -337,7 +335,6 @@ export default function InicioPage() {
           setHomeCats(cats);
         }
         setChannels(cJ.data || []);
-        setEvents(eJ.data || []);
         setCalendar((calJ.data || []).slice(0, 12));
       } finally { if (alive) setLoading(false); }
     }
@@ -451,30 +448,6 @@ export default function InicioPage() {
                       </div>
                       <p className="mt-2.5 truncate font-display text-[13.5px] font-semibold text-text">{ch.name}</p>
                       <p className="mt-0.5 truncate text-[11px] text-text-dim">{ch.category || "Canal ao vivo"}</p>
-                    </Link>
-                  </CarouselItem>
-                ))}
-              </MediaCarousel>
-            )}
-          </section>
-
-          <section className="section">
-            <SectionHead eyebrow="Esportes" title="Eventos ao vivo" href="/eventos" />
-            {events.length === 0 && !loading ? (
-              <p className="container-app text-sm text-text-muted">Nenhum evento no momento.</p>
-            ) : (
-              <MediaCarousel>
-                {events.slice(0, 12).map((ev, idx) => (
-                  <CarouselItem key={ev.id || idx} className="w-[68vw] sm:w-[44vw] md:w-[32vw] lg:w-[23vw] xl:w-[19vw] max-w-[340px]">
-                    <Link href="/eventos" className="group block">
-                      <div className="relative aspect-video overflow-hidden rounded-[14px] border border-line bg-surface-2 transition-colors duration-200 group-hover:border-brand/60">
-                        { }
-                        {ev.event_logo || ev.image || ev.thumbnail ? <img src={ev.event_logo || ev.image || ev.thumbnail} alt={ev.name} className="h-full w-full object-cover opacity-90 transition duration-300 group-hover:scale-105" loading="lazy" /> : <div className="grid h-full w-full place-items-center text-text-dim"><Radio size={26} /></div>}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                        <span className="badge-live absolute left-2.5 top-2.5">AO VIVO</span>
-                      </div>
-                      <p className="mt-2.5 truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-light">{ev.sport || "Evento"}</p>
-                      <h3 className="mt-0.5 font-display text-[13.5px] font-semibold leading-snug text-text line-clamp-2">{ev.name || ev.title || "Evento esportivo"}</h3>
                     </Link>
                   </CarouselItem>
                 ))}

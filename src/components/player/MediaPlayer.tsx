@@ -10,11 +10,11 @@ import { PLAYER_SANDBOX, PLAYER_SANDBOX_OFF } from "@/lib/playerSandbox";
 type PlayerSource = { id: string; label: string; url: string };
 
 interface Props {
-  type: 'filme' | 'serie' | 'canal' | 'evento';
+  type: 'filme' | 'serie' | 'canal';
   id?: string;
   season?: number;
   episode?: number;
-  playerUrl?: string; // when API provides direct URL (events/canais)
+  playerUrl?: string; // when API provides direct URL (canais)
   title?: string;
   options?: PlayerOptions;
   className?: string;
@@ -41,7 +41,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
   useEffect(() => {
     let alive = true;
 
-    if (type === 'canal' || type === 'evento') {
+    if (type === 'canal') {
       setSrc(playerUrl || "");
       setLoading(false);
       return () => { alive = false; };

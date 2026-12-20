@@ -6,7 +6,7 @@ import { useProfile } from "@/components/profile/ProfileProvider";
 export function Footer() {
   const { active } = useProfile();
   const isKids = active?.kind === 'kids';
-  const nav = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Eventos' && n.label !== 'Doramas') : site.nav;
+  const nav = isKids ? site.nav.filter((n) => n.label !== 'Canais' && n.label !== 'Doramas') : site.nav;
 
   return (
     <footer className="relative mt-16 border-t border-line bg-bg-soft">

@@ -6,7 +6,7 @@ import * as sf from './superflix';
 import * as sb from './streambetter';
 import * as ba from './bingeapi';
 import * as cn from './canais';
-import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult, SportEvent } from '@/types';
+import { CalendarItem, Channel, ChannelCategory, Genre, MediaKind, SearchResult } from '@/types';
 
 export const PROVIDER: 'superflix' | 'streambetter' =
   (process.env.CONTENT_PROVIDER || 'superflix').toLowerCase() === 'streambetter' ? 'streambetter' : 'superflix';
@@ -32,14 +32,6 @@ export async function getChannels(params: { q?: string; genre?: string; limit?: 
 
 export async function getChannelCategories(): Promise<ChannelCategory[]> {
   return cn.getChannelCategories();
-}
-
-export async function getEvents(params: { q?: string } = {}): Promise<SportEvent[]> {
-  return isStreambetter ? sb.getEvents(params) : sf.getEvents(params);
-}
-
-export async function getEventCategories(): Promise<{ id: string; name: string }[]> {
-  return isStreambetter ? sb.getEventCategories() : sf.getEventCategories();
 }
 
 export async function getCalendar(): Promise<CalendarItem[]> {
