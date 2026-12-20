@@ -27,7 +27,7 @@ const schema = z.object({
 
 // Padrões que nunca podem sair do suporte: segredos, infraestrutura interna ou links.
 const FORBIDDEN_OUTPUT =
-  /nvapi-[A-Za-z0-9_-]+|NVIDIA_API_KEY|NVIDIA_MODEL|TMDB_API_KEY|MONGODB_URI|AUTH_SECRET|ADMIN_PASSWORD|BINGEAPI|bingeapi|binge\.(st|com)|superflixapi|superflix|streambetter|rdcanais|reidoscanais|embedzaum|integrate\.api|process\.env|\bnvidia\b|\bqwen\b|\bnim\b/i;
+  /nvapi-[A-Za-z0-9_-]+|NVIDIA_API_KEY|NVIDIA_MODEL|TMDB_API_KEY|MONGODB_URI|AUTH_SECRET|ADMIN_PASSWORD|BINGEAPI|bingeapi|binge\.(st|com)|superflixapi|superflix|streambetter|rdcanais|reidoscanais|embedzaum|rdembed|integrate\.api|process\.env|\bnvidia\b|\bqwen\b|\bnim\b/i;
 
 function fail(error: string, status: number, code?: string, retryAfter?: number) {
   return NextResponse.json(

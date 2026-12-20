@@ -10,6 +10,7 @@ const PLAYER_FRAMES = [
   'https://rdcanais.pro',
   'https://embedzaum.st',
   'https://superflixapi.boats',
+  'https://v1.rdembed.online',
   'https://streambetter.me',
 ];
 

@@ -89,7 +89,7 @@ export async function GET(req: Request) {
     // Links de player (canais/eventos) só saem para quem pode assistir.
     const canPlay = await canWatchNow();
     const channels = canPlay ? sf.channels : stripKeys(sf.channels, ["embed_url"]);
-    const events = canPlay ? sf.events : stripKeys(sf.events, ["play_event_url", "page_url", "embed_url"]);
+    const events = canPlay ? sf.events : stripKeys(sf.events, ["play_event_url", "play_event_direct_url", "page_url", "embed_url", "embeds"]);
     const titles = (tmdb || []).slice(0, limit).map(toTitle);
     return NextResponse.json(
       { ok: true, data: { ...sf, channels, events, titles } },

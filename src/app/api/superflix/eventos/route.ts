@@ -24,7 +24,16 @@ export async function GET(req: NextRequest) {
     const data = await getEvents({ q });
     // Sem conta válida, os links de reprodução não saem do servidor.
     const authed = await canWatchNow();
-    const safe = authed ? data : data.map((event) => ({ ...event, play_event_url: undefined, page_url: undefined }));
+    const safe = authed
+      ? data
+      : data.map((event) => {
+          const { play_event_url: _play, page_url: _page, play_event_direct_url: _direct, embeds: _embeds, ...rest } = event;
+          void _play;
+          void _page;
+          void _direct;
+          void _embeds;
+          return rest;
+        });
     return NextResponse.json(
       { ok: true, data: safe },
       { headers: { "Cache-Control": "private, no-store" } }

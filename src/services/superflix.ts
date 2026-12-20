@@ -73,9 +73,18 @@ export async function getChannelCategories(): Promise<ChannelCategory[]> {
 }
 
 // --- Events ---
+function mapEvent(raw: SportEvent): SportEvent {
+  const direct = typeof raw.play_event_direct_url === 'string' && raw.play_event_direct_url.trim() ? raw.play_event_direct_url.trim() : undefined;
+  const mapped: SportEvent = { ...raw, play_event_url: direct || raw.play_event_url };
+  delete mapped.play_event_direct_url;
+  delete mapped.embeds;
+  return mapped;
+}
+
 export async function getEvents(params: { q?: string } = {}): Promise<SportEvent[]> {
   const data = await lista<{ success?: boolean; data?: SportEvent[] }>({ category: 'eventos', ...params }, 120);
-  return Array.isArray(data?.data) ? data.data : [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
+  return rows.map(mapEvent);
 }
 
 export async function getEventCategories(): Promise<{ id: string; name: string }[]> {

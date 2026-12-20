@@ -12,7 +12,7 @@ import { PLAYER_SANDBOX, PLAYER_SANDBOX_OFF } from "@/lib/playerSandbox";
 function normalize(ev: Record<string, unknown>): SportEvent {
   const s = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
   const name = s(ev.title) || s(ev.name) || s(ev.event) || s(ev.match) || "Evento";
-  const play = s(ev.play_event_url) || s(ev.playUrl) || s(ev.player_url) || s(ev.embed_url);
+  const play = s(ev.play_event_direct_url) || s(ev.play_event_url) || s(ev.playUrl) || s(ev.player_url) || s(ev.embed_url);
   const page = s(ev.page_url) || s(ev.pageUrl) || s(ev.url);
   const channelsRaw = ev.channels ?? ev.canais ?? ev.channel_list;
   const channels = Array.isArray(channelsRaw) ? channelsRaw.map((c) => String(c)) : undefined;
