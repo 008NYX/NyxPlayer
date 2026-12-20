@@ -22,6 +22,8 @@ const config: Config = {
           DEFAULT: "rgb(var(--c-brand) / <alpha-value>)",
           light: "rgb(var(--c-brand-light) / <alpha-value>)",
           muted: "rgb(var(--c-brand-muted) / <alpha-value>)",
+          hover: "rgb(var(--c-brand-hover) / <alpha-value>)",
+          contrast: "rgb(var(--c-brand-contrast) / <alpha-value>)",
         },
         text: {
           DEFAULT: "rgb(var(--c-text) / <alpha-value>)",

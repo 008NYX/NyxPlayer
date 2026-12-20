@@ -53,10 +53,13 @@ export async function GET() {
 
     return NextResponse.json(
       { ok: true, data },
-      { headers: { 'Cache-Control': 's-maxage=900, stale-while-revalidate=1800' } }
+      { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (e: unknown) {
     logServerError('tmdb/home', e);
-    return NextResponse.json({ ok: false, error: 'Não foi possível carregar os destaques agora.', data: [] }, { status: 502 });
+    return NextResponse.json(
+      { ok: false, error: 'Não foi possível carregar os destaques agora.', data: [] },
+      { status: 502, headers: { 'Cache-Control': 'private, no-store' } }
+    );
   }
 }

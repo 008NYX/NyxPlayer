@@ -25,9 +25,15 @@ export async function GET(req: NextRequest) {
     }
     const ids = genero ? await getByGenre(category, genero, type) : await getCatalog(category, type);
     const data = limit ? ids.slice(0, limit) : ids;
-    return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate=600" } });
+    return NextResponse.json(
+      { ok: true, data },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (e: unknown) {
     logServerError("superflix/catalog", e);
-    return NextResponse.json({ ok: false, error: "Não foi possível carregar o catálogo agora.", data: [] }, { status: 502 });
+    return NextResponse.json(
+      { ok: false, error: "Não foi possível carregar o catálogo agora.", data: [] },
+      { status: 502, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

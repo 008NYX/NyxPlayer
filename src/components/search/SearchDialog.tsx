@@ -48,7 +48,7 @@ export function SearchDialog({ open, onClose }: Props) {
     setLoading(true); setErr(null);
     timer.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/superflix/search?q=${encodeURIComponent(q.trim())}&limit=15`);
+        const res = await fetch(`/api/superflix/search?q=${encodeURIComponent(q.trim())}&limit=15${isKids ? '&kids=1' : ''}`);
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || 'Falha na busca');
         const hide = !!settings.hideAdult || isKids;

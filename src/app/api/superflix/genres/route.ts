@@ -20,9 +20,15 @@ export async function GET(req: Request) {
       );
     }
     const data = await getGenres(kind);
-    return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "s-maxage=600, stale-while-revalidate=1200" } });
+    return NextResponse.json(
+      { ok: true, data },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (e: unknown) {
     logServerError("superflix/genres", e);
-    return NextResponse.json({ ok: false, error: "Não foi possível carregar os gêneros agora.", data: [] }, { status: 502 });
+    return NextResponse.json(
+      { ok: false, error: "Não foi possível carregar os gêneros agora.", data: [] },
+      { status: 502, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

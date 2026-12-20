@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Plus, Pencil, Lock, Baby, Check, Trash2, Loader2, LogOut, Upload, AlertCircle, ChevronLeft, Smile, ShieldCheck } from "lucide-react";
 import { useProfile, type ProfileInfo } from "@/components/profile/ProfileProvider";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
 import { PRESET_AVATARS } from "@/lib/avatars";
 
@@ -249,8 +250,9 @@ function ProfilesInner() {
     return (
       <div className="min-h-screen grid place-items-center bg-bg px-4">
         <div className="text-center max-w-sm">
-          { }
-          <img src="/favicon.svg" alt="NyxPlayer" className="h-12 w-12 mx-auto rounded-xl mb-4" />
+          <div className="mb-4 flex justify-center">
+            <BrandLogo className="h-14" />
+          </div>
           <h1 className="font-display text-2xl font-extrabold text-text">Entre para escolher seu perfil</h1>
           <p className="mt-2 text-sm text-text-muted">Os perfis ficam dentro da sua conta NyxPlayer.</p>
           <Link href="/login" className="btn-primary mt-6 inline-flex">Entrar na conta</Link>
@@ -266,10 +268,8 @@ function ProfilesInner() {
     <div className="relative min-h-screen bg-bg text-text">
       <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-8 sm:px-8">
         <header className="flex items-center justify-between gap-4">
-          <Link href="/perfis" className="flex items-center gap-2.5" aria-label="NyxPlayer perfis">
-            { }
-            <img src="/favicon.svg" alt="NyxPlayer" className="h-9 w-9 rounded-lg" />
-            <span className="font-display text-xl font-extrabold tracking-[-0.03em]">Nyx<span className="text-brand-light">Player</span></span>
+          <Link href="/perfis" className="flex items-center" aria-label="NyxPlayer perfis">
+            <BrandLogo className="h-11" />
           </Link>
           <button onClick={logout} className="btn-ghost text-[13px]">
             <LogOut size={15} /> Sair da conta
@@ -317,7 +317,7 @@ function ProfilesInner() {
                       { }
                       <img src={p.avatar} alt={p.name} className="h-full w-full object-cover" />
                       {p.kind === "kids" && (
-                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-brand px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-bg">
+                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-brand px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-brand-contrast">
                           <Baby size={11} /> Kids
                         </span>
                       )}
@@ -351,7 +351,7 @@ function ProfilesInner() {
                   aria-label="Adicionar perfil"
                 >
                   <div className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-line bg-bg-card/50 text-text-muted transition-colors group-hover:border-brand/60 group-hover:bg-bg-hover group-hover:text-text">
-                    <span className="grid h-12 w-12 place-items-center rounded-full bg-bg-hover transition-colors group-hover:bg-brand group-hover:text-bg">
+                    <span className="grid h-12 w-12 place-items-center rounded-full bg-bg-hover transition-colors group-hover:bg-brand group-hover:text-brand-contrast">
                       <Plus size={24} />
                     </span>
                   </div>
@@ -428,7 +428,7 @@ function ProfilesInner() {
                   { }
                   <img src={avatar} alt="Foto do perfil" className="h-full w-full object-cover" />
                   {kind === "kids" && (
-                    <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-brand px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-bg"><Baby size={9} /> Kids</span>
+                    <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-md bg-brand px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-brand-contrast"><Baby size={9} /> Kids</span>
                   )}
                 </div>
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="btn-ghost px-3 py-1.5 text-xs">
@@ -470,7 +470,7 @@ function ProfilesInner() {
                         { }
                         <img src={a} alt="" className="h-full w-full object-cover" />
                         {avatar === a && (
-                          <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-brand text-bg"><Check size={12} /></span>
+                          <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-brand text-brand-contrast"><Check size={12} /></span>
                         )}
                       </button>
                     ))}

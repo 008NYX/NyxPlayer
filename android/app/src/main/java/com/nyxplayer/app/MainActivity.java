@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
         progressParams.gravity = Gravity.TOP;
         progress.setLayoutParams(progressParams);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            progress.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#E50945")));
+            progress.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#FFFFFF")));
             progress.setProgressBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
         }
 
@@ -263,8 +263,8 @@ public class MainActivity extends Activity {
         Button retry = new Button(this);
         retry.setText("Tentar de novo");
         retry.setAllCaps(false);
-        retry.setTextColor(Color.WHITE);
-        retry.setBackgroundColor(Color.parseColor("#E50945"));
+        retry.setTextColor(Color.parseColor("#08090E"));
+        retry.setBackgroundColor(Color.parseColor("#FFFFFF"));
         retry.setOnClickListener(v -> {
             errorView.setVisibility(View.GONE);
             webView.setVisibility(View.VISIBLE);
@@ -301,7 +301,7 @@ public class MainActivity extends Activity {
 
         TextView badge = new TextView(this);
         badge.setText("ATUALIZAÇÃO");
-        badge.setTextColor(Color.parseColor("#FF4D73"));
+        badge.setTextColor(Color.parseColor("#FFFFFF"));
         badge.setTextSize(11);
         badge.setLetterSpacing(0.12f);
         card.addView(badge);
@@ -327,7 +327,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         progressParams.topMargin = dp(18);
         updateProgress.setLayoutParams(progressParams);
-        updateProgress.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#E50945")));
+        updateProgress.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#FFFFFF")));
         updateProgress.setProgressBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#1E2430")));
         card.addView(updateProgress);
 
@@ -368,11 +368,11 @@ public class MainActivity extends Activity {
         button.setAllCaps(false);
         button.setTextSize(15);
         button.setTypeface(Typeface.DEFAULT_BOLD);
-        button.setTextColor(Color.WHITE);
+        button.setTextColor(Color.parseColor(primary ? "#08090E" : "#FFFFFF"));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(12));
         if (primary) {
-            bg.setColor(Color.parseColor("#E50945"));
+            bg.setColor(Color.parseColor("#FFFFFF"));
         } else {
             bg.setColor(Color.parseColor("#161A22"));
             bg.setStroke(dp(1), Color.parseColor("#2A3140"));

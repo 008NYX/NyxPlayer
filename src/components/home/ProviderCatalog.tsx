@@ -216,7 +216,7 @@ export function ProviderCatalog({ provider, hideAdult, onClose }: ProviderCatalo
                 type="button"
                 onClick={() => setKind("movie")}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  kind === "movie" ? "bg-brand text-bg" : "text-text-muted hover:text-text"
+                  kind === "movie" ? "bg-brand text-brand-contrast" : "text-text-muted hover:text-text"
                 }`}
               >
                 <Film size={13} /> Filmes
@@ -225,7 +225,7 @@ export function ProviderCatalog({ provider, hideAdult, onClose }: ProviderCatalo
                 type="button"
                 onClick={() => setKind("tv")}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  kind === "tv" ? "bg-brand text-bg" : "text-text-muted hover:text-text"
+                  kind === "tv" ? "bg-brand text-brand-contrast" : "text-text-muted hover:text-text"
                 }`}
               >
                 <Tv size={13} /> Séries

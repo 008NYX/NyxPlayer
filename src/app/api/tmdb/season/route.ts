@@ -23,10 +23,21 @@ export async function GET(req: NextRequest) {
       }
     }
     const data = await getSeason(id, season);
-    if (!data) return NextResponse.json({ ok: false, error: 'Temporada não encontrada' }, { status: 404 });
-    return NextResponse.json({ ok: true, data }, { headers: { 'Cache-Control': 's-maxage=3600, stale-while-revalidate=86400' } });
+    if (!data) {
+      return NextResponse.json(
+        { ok: false, error: 'Temporada não encontrada' },
+        { status: 404, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+    return NextResponse.json(
+      { ok: true, data },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (e: unknown) {
     logServerError('tmdb/season', e);
-    return NextResponse.json({ ok: false, error: 'Não foi possível carregar a temporada agora.' }, { status: 502 });
+    return NextResponse.json(
+      { ok: false, error: 'Não foi possível carregar a temporada agora.' },
+      { status: 502, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 }

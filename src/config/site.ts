@@ -20,8 +20,8 @@ export type NavItem = (typeof site.nav)[number];
 // Contato de vendas. Troque o número no .env.local (NEXT_PUBLIC_WHATSAPP),
 // no formato 55 + DDD + número, sem espaços nem símbolos.
 export const contact = {
-  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || '5511999999999',
-  whatsappDisplay: process.env.NEXT_PUBLIC_WHATSAPP_DISPLAY || '+55 (11) 99999-9999',
+  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || '5513991334678',
+  whatsappDisplay: process.env.NEXT_PUBLIC_WHATSAPP_DISPLAY || '+55 (13) 99133-4678',
 } as const;
 
 export function whatsappLink(message = 'Olá! Quero contratar o NyxPlayer.') {

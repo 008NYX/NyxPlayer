@@ -267,10 +267,10 @@ export default function InicioPage() {
 
     async function loadKids() {
       try {
-        const hRes = await fetch("/api/tmdb/home", { cache: "no-store" });
+        const hRes = await fetch("/api/kids/home", { cache: "no-store" });
         const hJ = await hRes.json().catch(() => null);
         if (!alive) return;
-        const rawCats = (hJ?.ok && Array.isArray(hJ.data) ? hJ.data : []) as RawHomeCat[];
+        const rawCats = (hJ?.ok === true && hJ?.kids === true && Array.isArray(hJ.data) ? hJ.data : []) as RawHomeCat[];
         const cats = rawCats
           .map((cat) => ({
             id: cat.id, title: cat.title, eyebrow: cat.eyebrow, href: cat.href,

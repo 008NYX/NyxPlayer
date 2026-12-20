@@ -376,7 +376,7 @@ export function TvKeyboard() {
                       "h-11 min-w-0 flex-1 rounded-lg border text-sm font-semibold transition-colors duration-75",
                       key.wide && "flex-[1.8]",
                       selected
-                        ? "border-brand bg-brand text-white"
+                        ? "border-brand bg-brand text-brand-contrast"
                         : "border-line bg-bg-hover text-text hover:border-line-strong"
                     )}
                   >

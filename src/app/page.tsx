@@ -15,6 +15,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { site, plans, contact, whatsappLink } from '@/config/site';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 const features = [
   {
@@ -75,11 +76,8 @@ export default function Landing() {
     <div className="min-h-screen bg-bg text-text">
       <header className="sticky top-0 z-50 border-b border-line bg-bg/95 backdrop-blur-md">
         <div className="container-app flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="NyxPlayer">
-            <img src="/favicon.svg" alt="" width={32} height={32} className="h-8 w-8 rounded-[9px]" />
-            <span className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-text">
-              Nyx<span className="text-brand-light">Player</span>
-            </span>
+          <Link href="/" className="flex items-center" aria-label="NyxPlayer">
+            <BrandLogo className="h-10" />
           </Link>
 
           <nav className="hidden items-center gap-6 text-[13px] font-medium text-text-muted lg:flex" aria-label="Seções da página">
@@ -154,14 +152,14 @@ export default function Landing() {
                 <div className="relative aspect-video overflow-hidden rounded-[10px] border border-line bg-black">
                   <img
                     src="/bg/cinema.jpg"
-                    alt="Sala de cinema com poltronas vermelhas e tela iluminada"
-                    className="h-full w-full object-cover"
+                    alt="Sala de cinema com poltronas e tela iluminada"
+                    className="h-full w-full object-cover grayscale"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/30" />
 
                   <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-3 md:p-4">
                     <span className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/45 px-2.5 py-1.5 text-[11px] font-semibold text-white">
-                      <img src="/favicon.svg" alt="" width={16} height={16} className="h-4 w-4 rounded" />
+                      <img src="/brand/icon-64.png" alt="" width={16} height={16} className="h-4 w-4 rounded" />
                       NyxPlayer
                     </span>
                     <span className="hidden items-center gap-1.5 rounded-md border border-white/15 bg-black/45 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/85 sm:inline-flex">
@@ -271,7 +269,7 @@ export default function Landing() {
                     <span
                       className={`absolute -top-3 left-6 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
                         plan.highlight
-                          ? 'bg-brand text-white'
+                          ? 'bg-brand text-brand-contrast'
                           : 'border border-line bg-bg-card text-text-muted'
                       }`}
                     >
@@ -459,11 +457,8 @@ export default function Landing() {
       <footer className="border-t border-line bg-bg-soft">
         <div className="container-app grid gap-8 py-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <Link href="/" className="flex items-center gap-2.5" aria-label="NyxPlayer">
-              <img src="/favicon.svg" alt="" width={32} height={32} className="h-8 w-8 rounded-[9px]" />
-              <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-text">
-                Nyx<span className="text-brand-light">Player</span>
-              </span>
+            <Link href="/" className="flex items-center" aria-label="NyxPlayer">
+              <BrandLogo className="h-11" />
             </Link>
             <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-text-muted">{site.description}</p>
           </div>
@@ -484,6 +479,8 @@ export default function Landing() {
               <li>WhatsApp: {contact.whatsappDisplay}</li>
               <li><a href={whatsappLink(heroMessage)} target="_blank" rel="noreferrer noopener" className="transition-colors hover:text-text">Contratar um plano</a></li>
               <li><Link href="/login" className="transition-colors hover:text-text">Área do assinante</Link></li>
+              <li><Link href="/termos" className="transition-colors hover:text-text">Termos de Uso</Link></li>
+              <li><Link href="/privacidade" className="transition-colors hover:text-text">Política de Privacidade</Link></li>
             </ul>
           </div>
         </div>

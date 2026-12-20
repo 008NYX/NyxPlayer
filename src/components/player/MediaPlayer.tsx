@@ -209,7 +209,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         )}
         {error && !loading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 z-10 p-6 text-center">
-            <AlertTriangle className="text-brand" size={28} />
+            <AlertTriangle className="text-rose-400" size={28} />
             <p className="text-text font-medium">Não foi possível carregar o player.</p>
             <p className="text-sm text-text-muted max-w-md">A fonte pode estar indisponível no momento. Tente recarregar.</p>
             <button onClick={reload} className="btn-ghost mt-1"><RefreshCw size={16} /> Tentar novamente</button>

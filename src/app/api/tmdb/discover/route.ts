@@ -32,13 +32,22 @@ export async function GET(req: NextRequest) {
         const bp = (b as { popularity?: number; vote_average?: number }).popularity ?? (b as { vote_average?: number }).vote_average ?? 0;
         return bp - ap;
       });
-      return NextResponse.json({ ok: true, data: tagged }, { headers: { "Cache-Control": "s-maxage=900, stale-while-revalidate=1800" } });
+      return NextResponse.json(
+        { ok: true, data: tagged },
+        { headers: { "Cache-Control": "private, no-store" } }
+      );
     }
     const mappedKind = kind === "movie" ? "filme" : kind === "tv" ? "serie" : kind;
     const data = await discoverByProvider(mappedKind, provider, page);
-    return NextResponse.json({ ok: true, data: data.map((m) => ({ ...m, _kind: mappedKind })) }, { headers: { "Cache-Control": "s-maxage=900, stale-while-revalidate=1800" } });
+    return NextResponse.json(
+      { ok: true, data: data.map((m) => ({ ...m, _kind: mappedKind })) },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (e: unknown) {
     logServerError("tmdb/discover", e);
-    return NextResponse.json({ ok: false, error: "Não foi possível carregar a lista agora.", data: [] }, { status: 502 });
+    return NextResponse.json(
+      { ok: false, error: "Não foi possível carregar a lista agora.", data: [] },
+      { status: 502, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

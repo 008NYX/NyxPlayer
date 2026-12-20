@@ -52,8 +52,15 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
-      // As APIs não devem ser guardadas por cache de terceiros nem embrulhadas.
-      { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      // As APIs são dinâmicas e dependem de sessão/perfil: nunca devem ir para CDN nem cache de terceiros.
+      {
+        source: '/api/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store' },
+          { key: 'CDN-Cache-Control', value: 'no-store' },
+          { key: 'Vercel-CDN-Cache-Control', value: 'no-store' },
+        ],
+      },
     ];
   },
 };

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { site } from "@/config/site";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useProfile } from "@/components/profile/ProfileProvider";
 
 export function Footer() {
@@ -12,12 +13,8 @@ export function Footer() {
     <footer className="relative mt-16 border-t border-line bg-bg-soft">
       <div className="container-app py-12 grid gap-10 md:grid-cols-12">
         <div className="md:col-span-5">
-          <div className="flex items-center gap-2.5 mb-4">
-            { }
-            <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="h-8 w-8 rounded-[8px]" />
-            <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-text">
-              Nyx<span className="text-brand-light">Player</span>
-            </span>
+          <div className="mb-4 flex items-center">
+            <BrandLogo className="h-11" />
           </div>
           <p className="max-w-sm text-[13px] leading-relaxed text-text-muted">
             {isKids
@@ -59,11 +56,15 @@ export function Footer() {
       </div>
 
       <div className="border-t border-line">
-        <div className="container-app flex flex-col gap-2 py-5 text-[11px] text-text-dim sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-app flex flex-col gap-3 py-5 text-[11px] text-text-dim sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} {site.name}. Todos os direitos reservados.</span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Serviço disponível
-          </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href="/termos" className="transition-colors hover:text-text">Termos de Uso</Link>
+            <Link href="/privacidade" className="transition-colors hover:text-text">Política de Privacidade</Link>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Serviço disponível
+            </span>
+          </div>
         </div>
       </div>
     </footer>

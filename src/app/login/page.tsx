@@ -1,7 +1,9 @@
 "use client";
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn, AlertCircle, Loader2 } from "lucide-react";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 function LoginForm() {
   const router = useRouter();
@@ -84,6 +86,12 @@ function LoginForm() {
       </button>
 
       <p className="text-xs text-text-dim text-center pt-1">Não tem conta? Peça ao administrador.</p>
+      <p className="text-[11px] leading-relaxed text-text-dim text-center">
+        Ao entrar, você declara ter lido e aceito os{" "}
+        <Link href="/termos" className="text-text-muted underline underline-offset-2 hover:text-text">Termos de Uso</Link>{" "}
+        e a{" "}
+        <Link href="/privacidade" className="text-text-muted underline underline-offset-2 hover:text-text">Política de Privacidade</Link>.
+      </p>
     </form>
   );
 }
@@ -92,10 +100,8 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-16">
       <div className="w-full max-w-sm">
-        <div className="mb-7 flex items-center justify-center gap-2.5">
-          { }
-          <img src="/favicon.svg" alt="NyxPlayer" width={40} height={40} className="h-10 w-10 rounded-lg" />
-          <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-text">Nyx<span className="text-brand-light">Player</span></span>
+        <div className="mb-7 flex items-center justify-center">
+          <BrandLogo className="h-16" />
         </div>
         <Suspense fallback={<div className="surface p-6 text-sm text-text-muted">Carregando…</div>}>
           <LoginForm />

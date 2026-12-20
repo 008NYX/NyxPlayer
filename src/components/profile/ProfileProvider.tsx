@@ -35,7 +35,7 @@ export function useProfile() {
   return useContext(ProfileContext);
 }
 
-const PUBLIC_PATHS = ['/', '/login', '/perfis'];
+const PUBLIC_PATHS = ['/', '/login', '/perfis', '/termos', '/privacidade'];
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

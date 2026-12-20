@@ -62,10 +62,11 @@ export async function GET(req: Request) {
   const q = (searchParams.get("q") || "").trim();
   const rawLimit = Number(searchParams.get("limit") || "20");
   const limit = Number.isFinite(rawLimit) ? Math.min(30, Math.max(1, Math.floor(rawLimit))) : 20;
-  if (!q) return NextResponse.json({ ok: true, data: { channels: [], titles: [] } });
+  const kidsRequested = searchParams.get("kids") === "1";
+  if (!q) return NextResponse.json({ ok: true, data: { channels: [], titles: [] } }, { headers: { "Cache-Control": "private, no-store" } });
   try {
     // Perfil kids: nunca busca canais e só devolve títulos confirmados até 12 anos.
-    if (await isKidsSession()) {
+    if (kidsRequested || await isKidsSession()) {
       const tmdb = await searchMulti(q).catch(() => []);
       const candidates = tmdb.filter((t) => isKidsSafeListItem(t)).slice(0, 24);
       const checked = await Promise.all(

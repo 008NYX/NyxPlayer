@@ -14,9 +14,15 @@ export async function GET() {
       );
     }
     const data = await getCalendar();
-    return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate=600" } });
+    return NextResponse.json(
+      { ok: true, data },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (e: unknown) {
     logServerError("superflix/calendario", e);
-    return NextResponse.json({ ok: false, error: "Não foi possível carregar o calendário agora.", data: [] }, { status: 502 });
+    return NextResponse.json(
+      { ok: false, error: "Não foi possível carregar o calendário agora.", data: [] },
+      { status: 502, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

@@ -10,9 +10,11 @@
   --c-surface-1: 15 18 25;
   --c-surface-2: 21 25 34;
   --c-surface-3: 31 36 48;
-  --c-brand: 224 18 64;
-  --c-brand-light: 255 77 115;
-  --c-brand-muted: 168 10 52;
+  --c-brand: 255 255 255;
+  --c-brand-light: 255 255 255;
+  --c-brand-muted: 161 161 170;
+  --c-brand-hover: 229 229 231;
+  --c-brand-contrast: 8 9 13;
   --c-text: 246 247 249;
   --c-text-muted: 152 161 178;
   --c-text-dim: 104 114 134;
@@ -35,7 +37,7 @@ a { color: inherit; text-decoration: none; }
 img { display: block; }
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 input, select { font: inherit; color: inherit; background: transparent; border: none; outline: none; }
-::selection { background: rgb(var(--c-brand) / 0.45); color: #fff; }
+::selection { background: rgb(var(--c-brand) / 0.45); color: rgb(var(--c-brand-contrast)); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -60,9 +62,9 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
   .hairline { height: 1px; background: var(--line); }
 
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-5 py-2.5 text-sm font-semibold tracking-[-0.01em] transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg; }
-  .btn-primary { @apply btn text-white; background-color: rgb(var(--c-brand)); }
-  .btn-primary:hover { filter: brightness(1.08); }
-  .btn-primary:active { filter: brightness(0.95); }
+  .btn-primary { @apply btn; color: rgb(var(--c-brand-contrast)); background-color: rgb(var(--c-brand)); }
+  .btn-primary:hover { background-color: rgb(var(--c-brand-hover)); }
+  .btn-primary:active { filter: brightness(0.94); }
 
   .btn-ghost { @apply btn border border-line bg-bg-card text-text hover:bg-bg-hover; }
   .btn-icon { @apply inline-flex items-center justify-center rounded-[10px] w-9 h-9 border border-line bg-bg-card text-text-muted hover:bg-bg-hover hover:text-text transition-colors duration-150; }
@@ -75,7 +77,7 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
   .surface { @apply bg-bg-card border border-line rounded-[14px] transition-colors duration-150; }
   .glass { @apply bg-bg-card border border-line rounded-[14px]; }
 
-  .badge-live { @apply inline-flex items-center gap-1.5 rounded-md bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white; }
+  .badge-live { @apply inline-flex items-center gap-1.5 rounded-md bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-contrast; }
 
   .skeleton { @apply relative overflow-hidden bg-bg-card rounded-lg; }
   .skeleton::after { content: ''; @apply absolute inset-0 -translate-x-full bg-white/5 animate-shimmer; }
@@ -88,6 +90,11 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
 }
 
 .text-gradient { color: rgb(var(--c-brand-light)); }
+
+.brand-logo-dark { display: block; }
+.brand-logo-light { display: none; }
+:root.light .brand-logo-dark { display: none; }
+:root.light .brand-logo-light { display: block; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -120,6 +127,11 @@ input, select { font: inherit; color: inherit; background: transparent; border: 
   --c-surface-1: 255 255 255;
   --c-surface-2: 241 243 247;
   --c-surface-3: 230 233 240;
+  --c-brand: 9 9 11;
+  --c-brand-light: 9 9 11;
+  --c-brand-muted: 82 82 91;
+  --c-brand-hover: 39 39 42;
+  --c-brand-contrast: 255 255 255;
   --c-text: 20 22 27;
   --c-text-muted: 88 97 112;
   --c-text-dim: 124 134 150;
@@ -164,6 +176,8 @@ html.lite img { transition: none !important; }
   --c-brand: 255 176 32;
   --c-brand-light: 255 210 102;
   --c-brand-muted: 204 128 8;
+  --c-brand-hover: 255 196 74;
+  --c-brand-contrast: 28 20 0;
   --c-text: 247 249 255;
   --c-text-muted: 183 197 232;
   --c-text-dim: 138 156 198;

@@ -6,6 +6,7 @@ import { Menu, Search, X, Settings, Calendar, LogIn, UserRound, Baby } from "luc
 import { site } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { SearchDialog } from "@/components/search/SearchDialog";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useProfile } from "@/components/profile/ProfileProvider";
 
 export function Header() {
@@ -47,11 +48,7 @@ export function Header() {
         <div className="container-app h-16 flex items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-6">
             <Link href="/inicio" className="flex shrink-0 items-center gap-2.5" aria-label="NyxPlayer início">
-              { }
-              <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="h-8 w-8 rounded-[8px]" />
-              <span className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-text">
-                Nyx<span className="text-brand-light">Player</span>
-              </span>
+              <BrandLogo className="h-10" />
               {isKids && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-brand/40 bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-light" title="Perfil infantil">
                   <Baby size={12} /> Kids
@@ -114,7 +111,7 @@ export function Header() {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 h-9 px-4 rounded-[10px] bg-brand text-white text-[13px] font-semibold hover:brightness-110 transition"
+                className="inline-flex items-center gap-2 h-9 px-4 rounded-[10px] bg-brand text-brand-contrast text-[13px] font-semibold hover:bg-brand-hover transition-colors"
                 aria-label="Entrar"
               >
                 <LogIn size={15} /> <span className="hidden sm:inline">Entrar</span>
