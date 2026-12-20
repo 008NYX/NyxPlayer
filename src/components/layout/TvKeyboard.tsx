@@ -191,6 +191,12 @@ export function TvKeyboard() {
       }, 0);
     };
     scan(document);
+    const openInitial = () => {
+      const active = document.activeElement instanceof Element ? document.activeElement : null;
+      if (isTextControl(active)) openFor(active);
+    };
+    openInitial();
+    const initialRaf = requestAnimationFrame(openInitial);
     const observer = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         for (const node of Array.from(mutation.addedNodes)) {
@@ -203,6 +209,7 @@ export function TvKeyboard() {
     document.addEventListener("focusout", onFocusOut);
     document.addEventListener("click", onClick, true);
     return () => {
+      cancelAnimationFrame(initialRaf);
       observer.disconnect();
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
@@ -274,6 +281,11 @@ export function TvKeyboard() {
       }
       const dialog = document.querySelector('[role="dialog"][aria-label="Pesquisa"]');
       if (dialog) {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+        return true;
+      }
+      const support = document.querySelector('[role="dialog"][aria-label="Suporte NyxPlayer"]');
+      if (support) {
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
         return true;
       }

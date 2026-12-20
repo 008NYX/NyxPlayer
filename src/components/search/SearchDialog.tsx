@@ -23,10 +23,23 @@ export function SearchDialog({ open, onClose }: Props) {
   const [touched, setTouched] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => { if (open) { setTimeout(() => inputRef.current?.focus(), 60); document.body.style.overflow='hidden'; } else { document.body.style.overflow=''; } return () => { document.body.style.overflow=''; }; }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const t = setTimeout(() => inputRef.current?.focus(), 60);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      clearTimeout(t);
+      document.body.style.overflow = '';
+      const el = restoreRef.current;
+      restoreRef.current = null;
+      if (el && el.isConnected) el.focus({ preventScroll: true });
+    };
+  }, [open]);
   useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); }, [onClose]);
 
   useEffect(() => {

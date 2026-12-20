@@ -50,7 +50,7 @@ export function MediaCarousel({ title, subtitle, children, className, action }: 
         <div
           ref={ref}
           onScroll={update}
-          className="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth px-4 sm:px-6 lg:px-8 snap-x snap-mandatory pb-2 carousel-mask"
+          className="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth px-4 sm:px-6 lg:px-8 pb-2 carousel-mask"
         >
           {children}
         </div>
@@ -86,5 +86,5 @@ export function MediaCarousel({ title, subtitle, children, className, action }: 
 }
 
 export function CarouselItem({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("snap-start shrink-0 w-[42vw] sm:w-[28vw] md:w-[22vw] lg:w-[16vw] xl:w-[14vw] min-w-[150px] max-w-[240px]", className)}>{children}</div>;
+  return <div className={cn("shrink-0 w-[42vw] sm:w-[28vw] md:w-[22vw] lg:w-[16vw] xl:w-[14vw] min-w-[150px] max-w-[240px]", className)}>{children}</div>;
 }

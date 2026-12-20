@@ -28,6 +28,8 @@ export function SupportWidget() {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -37,10 +39,18 @@ export function SupportWidget() {
 
   useEffect(() => {
     if (!open) return;
+    const current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    restoreRef.current = current && current !== document.body ? current : triggerRef.current;
     const t = setTimeout(() => inputRef.current?.focus(), 80);
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
-    return () => { clearTimeout(t); window.removeEventListener("keydown", onKey); };
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+      const el = restoreRef.current;
+      restoreRef.current = null;
+      if (el && el.isConnected) el.focus({ preventScroll: true });
+    };
   }, [open]);
 
   useEffect(() => {
@@ -221,6 +231,7 @@ export function SupportWidget() {
       )}
 
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Fechar suporte" : "Abrir suporte"}
