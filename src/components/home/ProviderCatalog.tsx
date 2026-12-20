@@ -183,10 +183,15 @@ export function ProviderCatalog({ provider, hideAdult, onClose }: ProviderCatalo
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <span
-                className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg px-2 text-xs font-black tracking-tight text-white"
+                className="inline-flex h-12 min-w-[5.5rem] shrink-0 items-center justify-center rounded-[10px] border border-white/10 px-3.5"
                 style={{ backgroundColor: provider.color }}
               >
-                {provider.short}
+                <img
+                  src={provider.logo}
+                  alt=""
+                  className="h-9 w-auto max-w-[92px] object-contain"
+                  style={{ filter: "brightness(0) invert(1)", transform: provider.logoScale ? `scale(${provider.logoScale})` : undefined }}
+                />
               </span>
               <div className="min-w-0">
                 <p className="eyebrow text-brand-light">Catálogo do serviço</p>

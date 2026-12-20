@@ -392,10 +392,15 @@ export default function InicioPage() {
                   >
                     <div className="flex aspect-video flex-col justify-between rounded-[14px] border border-line bg-bg-card p-3.5 transition-colors duration-200 group-hover:border-brand/60 group-hover:bg-bg-hover">
                       <span
-                        className="inline-flex h-7 w-fit min-w-7 items-center justify-center rounded-md px-2 text-[10px] font-black tracking-tight text-white"
+                        className="inline-flex h-11 w-fit min-w-14 items-center justify-center rounded-[10px] border border-white/10 px-3"
                         style={{ backgroundColor: p.color }}
                       >
-                        {p.short}
+                        <img
+                          src={p.logo}
+                          alt=""
+                          className="h-8 w-auto max-w-[88px] object-contain"
+                          style={{ filter: "brightness(0) invert(1)", transform: p.logoScale ? `scale(${p.logoScale})` : undefined }}
+                        />
                       </span>
                       <div className="min-w-0">
                         <p className="truncate font-display text-[13.5px] font-semibold text-text">{p.name}</p>
