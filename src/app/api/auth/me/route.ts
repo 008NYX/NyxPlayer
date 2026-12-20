@@ -1,23 +1,16 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { canUseSite, findById, toPublic } from '@/lib/accounts';
-import { SESSION_COOKIE, verifySession } from '@/lib/session';
+import { toPublic } from '@/lib/accounts';
+import { getSessionAccount } from '@/lib/authServer';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const session = await verifySession(cookies().get(SESSION_COOKIE)?.value);
-  if (!session) return NextResponse.json({ ok: false, error: 'Não autenticado' }, { status: 401 });
-
   try {
-    const account = await findById(session.sub);
-    if (!account || !canUseSite(account)) {
-      return NextResponse.json({ ok: false, error: 'Sessão inválida' }, { status: 401 });
+    const account = await getSessionAccount();
+    if (!account) {
+      return NextResponse.json({ ok: false, error: 'Não autenticado' }, { status: 401 });
     }
-
-    // A sessão segue válida enquanto a conta estiver ativa.
-    // O vínculo de tela não derruba mais a conta ao reabrir o app ou o site.
-    return NextResponse.json({ ok: true, data: toPublic(await findById(account.id) || account) });
+    return NextResponse.json({ ok: true, data: toPublic(account) });
   } catch (e) {
     const message = e instanceof Error ? e.message : '';
     const isStorage = /armazenamento|kv|persist|salvar|mongodb|mongo|ECONN|ETIMEDOUT|ENOTFOUND|timeout|auth/i.test(message);

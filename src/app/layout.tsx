@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/layout/Providers";
+import { ProfileProvider } from "@/components/profile/ProfileProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { HideOn } from "@/components/layout/HideOn";
@@ -37,16 +38,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${inter.variable} ${manrope.variable} antialiased`}>
         <Providers>
-          <TvMode />
-          <div className="min-h-screen flex flex-col">
-            <HideOn paths={["/", "/login"]}>
-              <Header />
-            </HideOn>
-            <main className="flex-1">{children}</main>
-            <HideOn paths={["/", "/login"]}>
-              <Footer />
-            </HideOn>
-          </div>
+          <ProfileProvider>
+            <TvMode />
+            <div className="min-h-screen flex flex-col">
+              <HideOn paths={["/", "/login", "/perfis"]}>
+                <Header />
+              </HideOn>
+              <main className="flex-1">{children}</main>
+              <HideOn paths={["/", "/login", "/perfis"]}>
+                <Footer />
+              </HideOn>
+            </div>
+          </ProfileProvider>
         </Providers>
       </body>
     </html>

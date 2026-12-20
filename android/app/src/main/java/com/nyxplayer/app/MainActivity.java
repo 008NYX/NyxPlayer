@@ -30,7 +30,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private static final String START_URL = "https://nyxplayer-nine.vercel.app/inicio";
-    private static final String HOME_HOST = "nyxplayer-nine.vercel.app";
+    private static final String HOME_HOST = Uri.parse(START_URL).getHost();
     // true no APK de TV Box: foco por setas e sem barra de status.
     private static final boolean IS_TV = false;
 
@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
         String host = uri.getHost() == null ? "" : uri.getHost();
 
         if (scheme.equals("http") || scheme.equals("https")) {
-            if (host.equals(HOME_HOST) || host.endsWith(".vercel.app")) return false;
+            if (HOME_HOST != null && host.equalsIgnoreCase(HOME_HOST)) return false;
             openExternal(uri);
             return true;
         }

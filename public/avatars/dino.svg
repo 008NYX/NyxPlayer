@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#047857"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#g)"/>
+  <circle cx="210" cy="50" r="18" fill="#fff" opacity=".16"/>
+  <circle cx="42" cy="208" r="26" fill="#fff" opacity=".1"/>
+  <path d="M84 86 L96 44 L120 70 L132 36 L152 70 L172 50 L178 92 Z" fill="#fde047"/>
+  <path d="M48 150 Q40 96 104 84 Q170 76 196 104 Q224 132 186 148 L196 176 Q202 208 164 208 L120 208 Q108 188 90 196 L74 208 Q40 208 40 178 Z" fill="#22c55e"/>
+  <ellipse cx="128" cy="168" rx="48" ry="36" fill="#bbf7d0"/>
+  <circle cx="130" cy="114" r="13" fill="#fff"/>
+  <circle cx="134" cy="116" r="7" fill="#0f172a"/>
+  <circle cx="136" cy="113" r="2.5" fill="#fff"/>
+  <circle cx="110" cy="160" r="5" fill="#16a34a"/>
+  <circle cx="128" cy="168" r="5" fill="#16a34a"/>
+  <path d="M158 136 Q180 142 184 138" stroke="#0f172a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="174" cy="120" r="7" fill="#ff8fab" opacity=".6"/>
+</svg>

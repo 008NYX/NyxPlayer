@@ -29,7 +29,9 @@ function LoginForm() {
         setError(json.error || "Não foi possível entrar.");
         return;
       }
-      router.replace(next);
+      // Escolher o perfil antes de entrar no site (estilo Netflix).
+      const target = next === "/inicio" ? "/perfis" : `/perfis?next=${encodeURIComponent(next)}`;
+      router.replace(target);
       router.refresh();
     } catch {
       setError("Falha de conexão. Tente de novo.");
@@ -39,10 +41,10 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="surface p-7 space-y-5 animate-popIn">
+    <form onSubmit={submit} className="surface p-7 space-y-5">
       <div>
-        <p className="eyebrow mb-2 text-brand-light"><span className="h-px w-7 bg-brand" />Acesso</p>
-        <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-white">Entrar na sua conta</h1>
+        <p className="eyebrow mb-2 text-brand-light">Acesso</p>
+        <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-text">Entrar na sua conta</h1>
         <p className="mt-2 text-[13px] leading-relaxed text-text-muted">Use o usuário e a senha criados pelo administrador.</p>
       </div>
 
@@ -54,7 +56,7 @@ function LoginForm() {
           autoComplete="username"
           autoFocus
           required
-          className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-white outline-none transition focus:border-brand/50 focus:bg-white/[0.06]"
+          className="input mt-1.5 h-11"
         />
       </label>
 
@@ -66,7 +68,7 @@ function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
           required
-          className="mt-1.5 h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-white outline-none transition focus:border-brand/50 focus:bg-white/[0.06]"
+          className="input mt-1.5 h-11"
         />
       </label>
 
@@ -88,13 +90,12 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-16">
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]" />
-      <div className="relative w-full max-w-sm">
-        <div className="mb-7 flex items-center justify-center gap-2.5 animate-fadeUp">
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-16">
+      <div className="w-full max-w-sm">
+        <div className="mb-7 flex items-center justify-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/favicon.svg" alt="NyxPlayer" width={40} height={40} className="h-10 w-10 rounded-lg" />
-          <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-white">Nyx<span className="text-brand-light">Player</span></span>
+          <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-text">Nyx<span className="text-brand-light">Player</span></span>
         </div>
         <Suspense fallback={<div className="surface p-6 text-sm text-text-muted">Carregando…</div>}>
           <LoginForm />

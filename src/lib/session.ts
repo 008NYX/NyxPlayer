@@ -102,3 +102,13 @@ export function sessionCookieOptions(maxAgeSeconds: number, secure = false) {
     maxAge: maxAgeSeconds,
   };
 }
+
+// Detecta HTTPS atrás de proxy (Vercel) antes de olhar a URL interna.
+export function isHttpsRequest(req: {
+  headers: { get(name: string): string | null };
+  nextUrl?: { protocol?: string };
+}): boolean {
+  const proto = req.headers.get('x-forwarded-proto');
+  if (proto) return proto.split(',')[0].trim().toLowerCase() === 'https';
+  return req.nextUrl?.protocol === 'https:';
+}

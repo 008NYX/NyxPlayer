@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { accountEndsAt, findByUsername, isExpired, isTrialExpired, registerDevice, screensOf, verifyPassword } from '@/lib/accounts';
-import { SESSION_COOKIE, SESSION_HOURS, sessionCookieOptions, signSession } from '@/lib/session';
-import { rateLimit, resetRateLimit } from '@/lib/rateLimit';
+import { SESSION_COOKIE, SESSION_HOURS, isHttpsRequest, sessionCookieOptions, signSession } from '@/lib/session';
+import { rateLimitPersistent, resetRateLimitPersistent } from '@/lib/persistentRateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
   const ip = (req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'local').split(',')[0].trim();
   const limitKey = `login:${ip}:${parsed.data.username.toLowerCase()}`;
-  const limited = rateLimit(limitKey, 8, 5 * 60_000);
+  const limited = await rateLimitPersistent(limitKey, 8, 5 * 60_000);
   if (!limited.ok) {
     return NextResponse.json(
       { ok: false, error: `Muitas tentativas. Tente de novo em ${limited.retryAfter}s.` },
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     if (!account || !valid) {
       return NextResponse.json({ ok: false, error: 'Usuário ou senha inválidos.' }, { status: 401 });
     }
-    resetRateLimit(limitKey);
+    await resetRateLimitPersistent(limitKey);
     if (account.disabled) {
       return NextResponse.json({ ok: false, error: 'Esta conta está desativada.' }, { status: 403 });
     }
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
         trialEnded: trialOver,
       },
     });
-    res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(maxAge, new URL(req.url).protocol === 'https:'));
+    res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(maxAge, isHttpsRequest(req)));
     return res;
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível entrar no momento.';

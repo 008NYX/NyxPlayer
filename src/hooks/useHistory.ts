@@ -1,13 +1,16 @@
 "use client";
 import { useCallback } from "react";
 import { useLocalStorage } from "./useLocalStorage";
+import { useProfile } from "@/components/profile/ProfileProvider";
 import { HistoryItem } from "@/types";
 
-const KEY = "nyx:history";
 const MAX = 60;
 
 export function useHistory() {
-  const [items, setItems, ready] = useLocalStorage<HistoryItem[]>(KEY, []);
+  const { active, ready: profileReady } = useProfile();
+  // Histórico separado por perfil.
+  const key = profileReady ? `nyx:history:${active?.id || "conta"}` : null;
+  const [items, setItems, ready] = useLocalStorage<HistoryItem[]>(key, []);
 
   const upsert = useCallback((entry: Omit<HistoryItem, 'watchedAt'>) => {
     setItems(prev => {

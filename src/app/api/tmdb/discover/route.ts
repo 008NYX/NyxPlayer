@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { discoverByProvider } from "@/services/tmdb";
+import { isKidsSession } from "@/lib/kidsServer";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,12 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Number(searchParams.get("page") || "1"));
   if (!provider) return NextResponse.json({ ok: false, error: "provider ausente" }, { status: 400 });
   try {
+    if (await isKidsSession()) {
+      return NextResponse.json(
+        { ok: false, code: "KIDS_BLOCKED", error: "Disponível apenas para perfis de adultos.", data: [] },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
     if (kind === "all") {
       const [movies, tv] = await Promise.all([
         discoverByProvider("filme", provider, page),

@@ -33,6 +33,8 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/src"
 # Copia as fontes para poder ajustar a variante sem tocar no original.
 cp -R "$APP/java" "$OUT/src/java"
 cp -R "$APP/res" "$OUT/src/res"
+SITE_URL="${NYX_SITE_URL:-https://nyxplayer-nine.vercel.app}"
+sed -i "s|https://nyxplayer-nine.vercel.app|${SITE_URL}|g" "$OUT/src/java/com/nyxplayer/app/MainActivity.java"
 if [ "$VARIANT" = "tv" ]; then
   sed -i 's/IS_TV = false/IS_TV = true/' "$OUT/src/java/com/nyxplayer/app/MainActivity.java"
 fi
@@ -66,22 +68,62 @@ python "$ROOT/tools/add_dex.py" "$OUT/base.apk" "$OUT/dex/classes.dex"
 echo "5/6 alinhando"
 "$BT/zipalign.exe" -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 
-KEYTOOL="$(command -v keytool || true)"
-if [ -z "$KEYTOOL" ] && [ -x "/c/Program Files/Java/jdk-27/bin/keytool.exe" ]; then
-  KEYTOOL="/c/Program Files/Java/jdk-27/bin/keytool.exe"
+# --- Assinatura (release) -------------------------------------------------
+# Prioridade: vari?veis de ambiente > android/keystore/release.properties (local, gitignored)
+# > fallback legado debug.keystore (mesma chave das vers?es j? publicadas = preserva atualiza??o).
+# NUNCA coloque senhas no repo. Veja android/keystore/release.properties.example.
+KEYSTORE_FILE="${NYX_KEYSTORE_FILE:-}"
+KEYSTORE_PASSWORD="${NYX_KEYSTORE_PASSWORD:-}"
+KEY_ALIAS="${NYX_KEY_ALIAS:-}"
+KEY_PASSWORD="${NYX_KEY_PASSWORD:-}"
+PROPS="$ROOT/keystore/release.properties"
+if [ -z "$KEYSTORE_FILE" ] && [ -f "$PROPS" ]; then
+  while IFS='=' read -r k v; do
+    k="$(echo "$k" | tr -d '\r' | xargs)"
+    v="$(echo "${v:-}" | tr -d '\r')"
+    case "$k" in
+      NYX_KEYSTORE_FILE)     [ -z "$KEYSTORE_FILE" ] && KEYSTORE_FILE="$v" ;;
+      NYX_KEYSTORE_PASSWORD) [ -z "$KEYSTORE_PASSWORD" ] && KEYSTORE_PASSWORD="$v" ;;
+      NYX_KEY_ALIAS)         [ -z "$KEY_ALIAS" ] && KEY_ALIAS="$v" ;;
+      NYX_KEY_PASSWORD)      [ -z "$KEY_PASSWORD" ] && KEY_PASSWORD="$v" ;;
+    esac
+  done < "$PROPS"
 fi
 
-if [ ! -f "$ROOT/debug.keystore" ]; then
-  "$KEYTOOL" -genkeypair -keystore "$ROOT/debug.keystore" -storepass android -keypass android \
-    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=NyxPlayer, O=NyxPlayer, C=BR"
+# fallback: usa a keystore de release local (preserva a assinatura j? publicada)
+# Senhas NUNCA ficam no c?digo/repo: forne?a via android/keystore/release.properties (local, gitignored) ou vari?veis NYX_*.
+if [ -z "$KEYSTORE_FILE" ]; then
+  if [ -f "$ROOT/keystore/nyxplayer-release.keystore" ]; then
+    KEYSTORE_FILE="$ROOT/keystore/nyxplayer-release.keystore"
+  elif [ -f "$ROOT/debug.keystore" ]; then
+    KEYSTORE_FILE="$ROOT/debug.keystore"
+  fi
+  KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
+  echo "AVISO: usando keystore de fallback ($KEYSTORE_FILE). Configure android/keystore/release.properties ou vari?veis NYX_*." >&2
 fi
 
-echo "6/6 assinando"
+# resolve caminho relativo ao diret?rio android/
+case "$KEYSTORE_FILE" in
+  /*|[A-Za-z]:/*|[A-Za-z]:\\*) ;;
+  *) KEYSTORE_FILE="$ROOT/$KEYSTORE_FILE" ;;
+esac
+
+if [ ! -f "$KEYSTORE_FILE" ]; then
+  echo "ERRO: keystore n?o encontrado: $KEYSTORE_FILE" >&2
+  echo "Copie/defina a keystore de release e preencha android/keystore/release.properties (veja .example)." >&2
+  exit 1
+fi
+if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+  echo "ERRO: credenciais de assinatura ausentes (NYX_KEYSTORE_PASSWORD / NYX_KEY_ALIAS / NYX_KEY_PASSWORD)." >&2
+  exit 1
+fi
+
+echo "6/6 assinando (alias: $KEY_ALIAS)"
 "$BT/apksigner.bat" sign \
-  --ks "$ROOT/debug.keystore" \
-  --ks-pass pass:android \
-  --key-pass pass:android \
+  --ks "$KEYSTORE_FILE" \
+  --ks-pass "pass:$KEYSTORE_PASSWORD" \
+  --key-pass "pass:$KEY_PASSWORD" \
+  --ks-key-alias "$KEY_ALIAS" \
   --out "$ROOT/$OUTNAME" \
   "$OUT/aligned.apk"
 

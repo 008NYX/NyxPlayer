@@ -1,10 +1,11 @@
 ﻿"use client";
 import { useCallback, useEffect, useState } from "react";
-import { ShieldCheck, Loader2, AlertCircle, Trash2, UserPlus, KeyRound, CalendarClock, LogOut, Ban, CheckCircle2, Clock, Copy, Gift, ShieldX, MonitorSmartphone, Globe, Plus, Eye, EyeOff } from "lucide-react";
+import { ShieldCheck, Loader2, AlertCircle, Trash2, UserPlus, KeyRound, CalendarClock, LogOut, Ban, CheckCircle2, Copy, Gift, ShieldX, MonitorSmartphone, Globe, Plus, Eye, EyeOff } from "lucide-react";
 
 interface Account {
   id: string; username: string; expiresAt: string; createdAt: string; disabled: boolean; expired: boolean;
   screens: number; onlineScreens: number; trial: boolean; trialEndsAt: string | null; trialExpired: boolean; endsAt: string | null;
+  profileLimit: number | null;
 }
 interface AccessEntry { value: string; label: string | null; addedAt: string; }
 interface AccessState { ownerConfigured: boolean; allowedDevices: AccessEntry[]; allowedIps: AccessEntry[]; }
@@ -123,7 +124,7 @@ export default function AdminPage() {
     catch { setError("Não foi possível copiar. Selecione o texto manualmente."); }
   }
 
-  async function patchAccount(id: string, patch: { expiresAt?: string; password?: string; disabled?: boolean; screens?: number; clearDevices?: boolean }) {
+  async function patchAccount(id: string, patch: { expiresAt?: string; password?: string; disabled?: boolean; screens?: number; profileLimit?: number | null; clearDevices?: boolean }) {
     setBusy(true); setError(null); setNotice(null);
     try {
       const res = await adminFetch(`/api/admin/accounts/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
@@ -317,10 +318,28 @@ export default function AdminPage() {
                     <button onClick={() => removeAccount(account)} className="btn-ghost text-xs py-2 px-3 text-rose-300 hover:text-rose-200" disabled={busy}><Trash2 size={14} /> Excluir</button>
                   </div>
                 </div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <div className="flex items-center gap-2"><input type="date" value={rowDate[account.id] ?? account.expiresAt} onChange={(e) => setRowDate((p) => ({ ...p, [account.id]: e.target.value }))} className="h-9 px-2 rounded-lg bg-white/5 border border-line text-xs text-white outline-none focus:border-brand/60 [color-scheme:dark]" /><button onClick={() => patchAccount(account.id, { expiresAt: rowDate[account.id] ?? account.expiresAt })} className="btn-ghost text-xs py-1.5 px-3" disabled={busy}>Salvar data</button></div>
                   <div className="flex items-center gap-2"><input value={rowPass[account.id] ?? ""} onChange={(e) => setRowPass((p) => ({ ...p, [account.id]: e.target.value }))} placeholder="nova senha" className="h-9 px-2 rounded-lg bg-white/5 border border-line text-xs text-white outline-none focus:border-brand/60 w-full max-w-[180px]" /><button onClick={() => patchAccount(account.id, { password: rowPass[account.id] })} disabled={busy || !(rowPass[account.id] || "").trim()} className="btn-ghost text-xs py-1.5 px-3">Trocar senha</button></div>
                   <div className="flex items-center gap-2"><select value={account.screens} onChange={(e) => patchAccount(account.id, { screens: Number(e.target.value) })} disabled={busy} className="h-9 px-2 rounded-lg bg-white/5 border border-line text-xs text-white outline-none focus:border-brand/60">{SCREEN_OPTIONS.map((n) => <option key={n} value={n} className="bg-bg-card">{n} tela{n > 1 ? "s" : ""}</option>)}</select><button onClick={() => patchAccount(account.id, { clearDevices: true })} disabled={busy || account.onlineScreens === 0} className="btn-ghost text-xs py-1.5 px-3">Sair de todas</button></div>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor={`profiles-${account.id}`} className="text-xs text-text-muted shrink-0">Perfis</label>
+                    <select
+                      id={`profiles-${account.id}`}
+                      value={account.profileLimit ?? 0}
+                      onChange={(e) => patchAccount(account.id, { profileLimit: e.target.value === "0" ? null : Number(e.target.value) })}
+                      disabled={busy}
+                      className="h-9 px-2 rounded-lg bg-white/5 border border-line text-xs text-white outline-none focus:border-brand/60"
+                      title="Limite de perfis desta conta"
+                    >
+                      <option value={0} className="bg-bg-card">
+                        Automático ({(account.trial ? 2 : account.screens >= 3 ? 5 : account.screens === 2 ? 4 : 3)} perfis)
+                      </option>
+                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={n} className="bg-bg-card">{n} perfil{n > 1 ? "s" : ""}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             );

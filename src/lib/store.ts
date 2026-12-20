@@ -24,6 +24,7 @@ const g = globalThis as unknown as {
   __nyxMongoPromise?: Promise<MongoClient>;
   __nyxMongoUri?: string;
   __nyxStoreLastError?: string | null;
+  __nyxStoreLocks?: Map<string, Promise<unknown>>;
 };
 
 function mongoUri(): string {
@@ -197,6 +198,82 @@ export async function storeWrite(name: string, value: unknown): Promise<boolean>
     await resetClient().catch(() => {});
     return false;
   }
+}
+
+// Serializa as escritas de um mesmo nome dentro do processo (evita corrida entre requisições).
+function withStoreLock<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  const locks = (g.__nyxStoreLocks ||= new Map<string, Promise<unknown>>());
+  const previous = locks.get(name) || Promise.resolve();
+  const run = previous.catch(() => {}).then(fn);
+  const tail = run.then(() => {}, () => {});
+  locks.set(name, tail);
+  tail.finally(() => { if (locks.get(name) === tail) locks.delete(name); });
+  return run;
+}
+
+// Lê-modifica-escreve com compare-and-swap em `updatedAt`. Em caso de escrita concorrente
+// (outra instância do servidor), relê o documento e reaplica a atualização.
+// Erros lançados pelo updater são propagados sem embrulhar (são erros de regra de negócio).
+export async function storeUpdate<T>(name: string, updater: (current: T | null) => T | Promise<T>): Promise<T> {
+  return withStoreLock(name, async () => {
+    const uri = mongoUri();
+    if (!uri) {
+      const reason = 'MONGODB_URI não configurada no ambiente de execução. Defina MONGODB_URI (connection string MongoDB) e faça redeploy/restart para aplicar.';
+      setLastError(reason);
+      throw new Error(`Falha ao acessar armazenamento (MongoDB): ${reason}`);
+    }
+    let updaterError: unknown;
+    try {
+      const col = await getCollection();
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const doc = await col.findOne({ name });
+        let current: T | null = null;
+        let migratedFromLegacy = false;
+        if (doc && Object.prototype.hasOwnProperty.call(doc, 'value')) {
+          current = (doc as StoreDoc).value as T;
+        } else if (!doc) {
+          const legacy = await readLegacyFile<T>(name);
+          if (legacy !== null) { current = legacy; migratedFromLegacy = true; }
+        }
+
+        let next: T;
+        try {
+          next = await updater(current);
+        } catch (e) {
+          updaterError = e === undefined ? new Error('Erro ao aplicar atualização.') : e;
+          throw e;
+        }
+
+        const now = new Date();
+        if (doc) {
+          const res = await col.updateOne(
+            { name, updatedAt: (doc as StoreDoc).updatedAt },
+            { $set: { name, value: next as JsonValue, updatedAt: now } },
+          );
+          if (res.matchedCount === 1) { clearLastError(); return next; }
+        } else {
+          try {
+            await col.insertOne({ name, value: next as JsonValue, updatedAt: now });
+          } catch (insErr) {
+            if ((insErr as { code?: number }).code === 11000) continue;
+            throw insErr;
+          }
+          if (migratedFromLegacy) {
+            console.info(`[store] migrado "${name}" do armazenamento local legado para o MongoDB (origem preservada)`);
+          }
+          clearLastError();
+          return next;
+        }
+      }
+      throw new Error('conflito de escrita concorrente após várias tentativas');
+    } catch (err) {
+      if (updaterError !== undefined && err === updaterError) throw err;
+      const safe = setLastError(err);
+      console.error(`[store] falha ao atualizar "${name}" no MongoDB: ${safe}`);
+      await resetClient().catch(() => {});
+      throw new Error(`Falha ao acessar armazenamento (MongoDB): ${safe}`);
+    }
+  });
 }
 
 export function storeInfo() {

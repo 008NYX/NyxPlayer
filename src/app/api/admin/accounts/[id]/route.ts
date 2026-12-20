@@ -10,6 +10,7 @@ const patchSchema = z.object({
   expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Informe a data no formato AAAA-MM-DD.').optional(),
   disabled: z.boolean().optional(),
   screens: z.number().int().min(1).max(10).optional(),
+  profileLimit: z.number().int().min(1).max(10).nullable().optional(),
   clearDevices: z.boolean().optional(),
 });
 

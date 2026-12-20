@@ -40,7 +40,7 @@ export function MediaCarousel({ title, subtitle, children, className, action }: 
       {(title || action) && (
         <div className="container-app flex items-end justify-between gap-4 mb-5">
           <div>
-            {title && <h2 className="font-display text-[22px] sm:text-2xl font-bold tracking-[-0.025em] text-white">{title}</h2>}
+            {title && <h2 className="font-display text-[22px] sm:text-2xl font-bold tracking-[-0.025em] text-text">{title}</h2>}
             {subtitle && <p className="text-[13px] text-text-muted mt-1">{subtitle}</p>}
           </div>
           {action && <div className="flex items-center gap-2 shrink-0">{action}</div>}
@@ -61,7 +61,7 @@ export function MediaCarousel({ title, subtitle, children, className, action }: 
           tabIndex={-1}
           aria-label="Rolar para a esquerda"
           className={cn(
-            "absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full grid place-items-center bg-black/75 text-white border border-white/15 backdrop-blur transition-opacity duration-200 hover:bg-brand hover:border-brand",
+            "absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-lg grid place-items-center bg-bg-card/95 text-text border border-line backdrop-blur transition-opacity duration-200 hover:bg-bg-hover",
             canLeft ? "opacity-100" : "opacity-0 pointer-events-none"
           )}
         >
@@ -74,7 +74,7 @@ export function MediaCarousel({ title, subtitle, children, className, action }: 
           tabIndex={-1}
           aria-label="Rolar para a direita"
           className={cn(
-            "absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full grid place-items-center bg-black/75 text-white border border-white/15 backdrop-blur transition-opacity duration-200 hover:bg-brand hover:border-brand",
+            "absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-lg grid place-items-center bg-bg-card/95 text-text border border-line backdrop-blur transition-opacity duration-200 hover:bg-bg-hover",
             canRight ? "opacity-100" : "opacity-0 pointer-events-none"
           )}
         >

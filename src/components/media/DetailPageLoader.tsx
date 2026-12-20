@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DetailView } from "./DetailView";
 import { HeroSkeleton } from "./Skeletons";
+import { KidsBlocked } from "@/components/profile/KidsBlocked";
 import { MediaKind, TmdbDetails } from "@/types";
 
 type Meta = { title?: string; poster?: string; backdrop?: string; overview?: string };
@@ -15,13 +16,22 @@ export function DetailPageLoader({ kind, id, authenticated = false }: { kind: Me
   const [details, setDetails] = useState<TmdbDetails | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
+    setBlocked(false);
+    setDetails(null);
+    setMeta(null);
     fetch(`/api/tmdb/details?kind=${kind}&id=${encodeURIComponent(id)}`, { cache: "no-store" })
-      .then(r => r.json())
-      .then(j => { if (alive && j.ok && j.data && j.source !== "fallback") setDetails(j.data as TmdbDetails); else if (alive && j.ok && j.data && (j.data.poster_path || j.data.backdrop_path || j.data.overview)) setDetails(j.data as TmdbDetails); })
+      .then(async (r) => ({ status: r.status, j: await r.json().catch(() => null) }))
+      .then(({ status, j }) => {
+        if (!alive) return;
+        if (status === 403 && j?.code === "KIDS_BLOCKED") { setBlocked(true); return; }
+        if (j?.ok && j.data && j.source !== "fallback") setDetails(j.data as TmdbDetails);
+        else if (j?.ok && j.data && (j.data.poster_path || j.data.backdrop_path || j.data.overview)) setDetails(j.data as TmdbDetails);
+      })
       .catch(() => {})
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -29,7 +39,7 @@ export function DetailPageLoader({ kind, id, authenticated = false }: { kind: Me
 
   // Fallback metadata (calendario/superflix) when TMDB is unavailable
   useEffect(() => {
-    if (details) return;
+    if (details || blocked) return;
     let alive = true;
     fetch(`/api/superflix/calendario`)
       .then(r => r.json())
@@ -45,9 +55,18 @@ export function DetailPageLoader({ kind, id, authenticated = false }: { kind: Me
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, [details, id]);
+  }, [details, id, blocked]);
 
   if (loading) return <HeroSkeleton />;
+
+  if (blocked) {
+    return (
+      <KidsBlocked
+        title="Título indisponível no perfil Kids"
+        text="Este título não tem classificação indicativa até 12 anos ou não faz parte da seleção infantil."
+      />
+    );
+  }
 
   const fallbackTitle = meta?.title || urlTitle;
   const fallbackPoster = meta?.poster || urlPoster;

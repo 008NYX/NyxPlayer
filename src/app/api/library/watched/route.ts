@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSessionAccount } from '@/lib/authServer';
-import { readWatched, toggleWatched } from '@/lib/library';
+import { getActiveProfileId, getSessionAccount } from '@/lib/authServer';
+import { libraryOwnerKey, readWatched, toggleWatched } from '@/lib/library';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,11 +12,16 @@ const schema = z.object({
   episode: z.number().int().min(0).max(5000).optional(),
 });
 
+async function ownerKeyFor(accountId: string): Promise<string> {
+  const profileId = await getActiveProfileId(accountId);
+  return libraryOwnerKey(accountId, profileId);
+}
+
 export async function GET() {
   const account = await getSessionAccount();
   if (!account) return NextResponse.json({ ok: false, error: 'Entre na sua conta.' }, { status: 401 });
   try {
-    return NextResponse.json({ ok: true, data: await readWatched(account.id) }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ok: true, data: await readWatched(await ownerKeyFor(account.id)) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível ler a lista.';
     return NextResponse.json({ ok: false, error: message }, { status: 503 });
@@ -30,7 +35,7 @@ export async function POST(req: NextRequest) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'Dados inválidos.' }, { status: 400 });
   try {
-    const watched = await toggleWatched(account.id, { ...parsed.data, watchedAt: Date.now() });
+    const watched = await toggleWatched(await ownerKeyFor(account.id), { ...parsed.data, watchedAt: Date.now() });
     return NextResponse.json({ ok: true, data: { watched } }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Não foi possível salvar.';

@@ -1,4 +1,4 @@
-﻿import { storeRead, storeWrite, storeInfo } from './store';
+﻿import { storeRead, storeUpdate, storeInfo } from './store';
 
 const STORE_NAME = 'admin-access';
 
@@ -28,6 +28,13 @@ function envAllowedDeviceIds(): string[] {
   return parseListEnv('ADMIN_ALLOWED_DEVICE_IDS');
 }
 
+// IPs permitidos via ambiente (ADMIN_ALLOWED_IPS), separados por vírgula.
+function envAllowedIps(): string[] {
+  const raw = (process.env.ADMIN_ALLOWED_IPS || '').trim();
+  if (!raw) return [];
+  return [...new Set(raw.split(',').map((s) => normalizeIp(s)).filter(Boolean))];
+}
+
 export interface AccessEntry {
   value: string;
   label?: string;
@@ -44,32 +51,42 @@ function empty(): AdminAccessState {
   return { ownerDeviceId: null, allowedDevices: [], allowedIps: [] };
 }
 
-async function readState(): Promise<AdminAccessState> {
-  let parsed: Partial<AdminAccessState> = empty();
-  try {
-    parsed = await storeRead<Partial<AdminAccessState>>(STORE_NAME, empty());
-  } catch (e) {
-    console.error('[adminAccess] leitura do store falhou (usando env/fallback):', e instanceof Error ? e.message : e);
-    parsed = empty();
-  }
+function normalizeState(parsed: Partial<AdminAccessState> | null | undefined): AdminAccessState {
+  const p = parsed && typeof parsed === 'object' ? parsed : {};
   return {
-    ownerDeviceId: typeof parsed.ownerDeviceId === 'string' && parsed.ownerDeviceId ? parsed.ownerDeviceId : null,
-    allowedDevices: Array.isArray(parsed.allowedDevices)
-      ? parsed.allowedDevices
+    ownerDeviceId: typeof p.ownerDeviceId === 'string' && p.ownerDeviceId ? p.ownerDeviceId : null,
+    allowedDevices: Array.isArray(p.allowedDevices)
+      ? p.allowedDevices
           .map((e) => ({ value: cleanId((e as AccessEntry).value), label: (e as AccessEntry).label, addedAt: (e as AccessEntry).addedAt || new Date().toISOString() }))
           .filter((e) => e.value)
       : [],
-    allowedIps: Array.isArray(parsed.allowedIps)
-      ? parsed.allowedIps
+    allowedIps: Array.isArray(p.allowedIps)
+      ? p.allowedIps
           .map((e) => ({ value: normalizeIp(String((e as AccessEntry).value || '')), label: (e as AccessEntry).label, addedAt: (e as AccessEntry).addedAt || new Date().toISOString() }))
           .filter((e) => e.value)
       : [],
   };
 }
 
-async function writeState(state: AdminAccessState): Promise<boolean> {
-  // Em ambientes serverless o FS pode ser efêmero/read-only; não derrubar o login.
-  return storeWrite(STORE_NAME, state);
+async function readState(): Promise<AdminAccessState> {
+  try {
+    const parsed = await storeRead<Partial<AdminAccessState>>(STORE_NAME, empty());
+    return normalizeState(parsed);
+  } catch (e) {
+    console.error('[adminAccess] leitura do store falhou (usando env/fallback):', e instanceof Error ? e.message : e);
+    return empty();
+  }
+}
+
+// Atualização atômica do estado de acesso no store.
+async function mutateState<T>(fn: (state: AdminAccessState) => { state: AdminAccessState; result: T }): Promise<T> {
+  let out!: T;
+  await storeUpdate<Partial<AdminAccessState> | null>(STORE_NAME, (raw) => {
+    const { state, result } = fn(normalizeState(raw));
+    out = result;
+    return state;
+  });
+  return out;
 }
 
 function storageReason(): string {
@@ -87,7 +104,13 @@ function mergedState(fileState: AdminAccessState): AdminAccessState {
       allowedDevices.push({ value: id, label: envOwners.includes(id) ? 'Administrador (env)' : 'Autorizado (env)', addedAt: new Date().toISOString() });
     }
   }
-  return { ownerDeviceId, allowedDevices, allowedIps: fileState.allowedIps };
+  const allowedIps = [...fileState.allowedIps];
+  for (const ip of envAllowedIps()) {
+    if (!allowedIps.some((e) => normalizeIp(e.value) === ip)) {
+      allowedIps.push({ value: ip, label: 'Permitido (env)', addedAt: new Date().toISOString() });
+    }
+  }
+  return { ownerDeviceId, allowedDevices, allowedIps };
 }
 
 export async function getAdminAccessState(): Promise<AdminAccessState> {
@@ -109,81 +132,135 @@ export function isIpAllowed(state: AdminAccessState, ip: string): boolean {
 
 export async function claimOrCheckOwner(deviceId: string): Promise<{ state: AdminAccessState; owner: boolean; claimed: boolean; deviceAllowed: boolean; persisted: boolean }> {
   const id = cleanId(deviceId);
-  const fileState = await readState();
-  const state = mergedState(fileState);
-
-  // Owner definido por env: determinístico (não depende de FS).
   const envOwners = envOwnerIds();
+
+  // Owner definido por env: determinístico (não depende do store).
   if (envOwners.length > 0) {
+    const state = mergedState(await readState());
     const owner = id ? envOwners.includes(id) : false;
     return { state, owner, claimed: false, deviceAllowed: owner || isDeviceAllowed(state, id), persisted: true };
   }
 
-  if (!fileState.ownerDeviceId) {
-    if (!id) return { state, owner: false, claimed: false, deviceAllowed: false, persisted: false };
-    // Primeiro claim: senha já foi validada pelo chamador.
-    fileState.ownerDeviceId = id;
-    if (!fileState.allowedDevices.some((d) => d.value === id)) {
-      fileState.allowedDevices.unshift({ value: id, label: 'Administrador (owner)', addedAt: new Date().toISOString() });
+  let claimedOwner: string | null = null;
+  let alreadyOwner = false;
+  try {
+    await mutateState((fileState) => {
+      if (fileState.ownerDeviceId) {
+        alreadyOwner = fileState.ownerDeviceId === id;
+        return { state: fileState, result: null };
+      }
+      if (!id) return { state: fileState, result: null };
+      // Primeiro claim: senha já foi validada pelo chamador.
+      claimedOwner = id;
+      const allowedDevices = fileState.allowedDevices.some((d) => d.value === id)
+        ? fileState.allowedDevices
+        : [{ value: id, label: 'Administrador (owner)', addedAt: new Date().toISOString() }, ...fileState.allowedDevices];
+      return { state: { ownerDeviceId: id, allowedDevices, allowedIps: fileState.allowedIps }, result: null };
+    });
+  } catch {
+    // Sem persistência: aceita o claim apenas nesta requisição se não há owner configurado
+    // (a senha foi validada pelo chamador).
+    const state = mergedState(await readState());
+    if (!id || state.ownerDeviceId) {
+      const owner = Boolean(id && state.ownerDeviceId === id);
+      return { state, owner, claimed: false, deviceAllowed: isDeviceAllowed(state, id), persisted: false };
     }
-    const persisted = await writeState(fileState);
-    const confirmed = mergedState(persisted ? await readState() : fileState);
-    // Mesmo sem persistência (serverless read-only), o claim é aceito nesta requisição
-    // porque a senha foi validada e não havia owner configurado.
-    return { state: confirmed, owner: true, claimed: true, deviceAllowed: true, persisted };
+    const next: AdminAccessState = {
+      ...state,
+      ownerDeviceId: id,
+      allowedDevices: state.allowedDevices.some((d) => d.value === id)
+        ? state.allowedDevices
+        : [{ value: id, label: 'Administrador (owner)', addedAt: new Date().toISOString() }, ...state.allowedDevices],
+    };
+    return { state: next, owner: true, claimed: true, deviceAllowed: true, persisted: false };
   }
 
-  const owner = state.ownerDeviceId === id;
-  const deviceAllowed = isDeviceAllowed(state, id);
-  return { state, owner, claimed: false, deviceAllowed, persisted: true };
+  const state = mergedState(await readState());
+  if (claimedOwner) {
+    return { state, owner: true, claimed: true, deviceAllowed: true, persisted: true };
+  }
+  return { state, owner: alreadyOwner, claimed: false, deviceAllowed: isDeviceAllowed(state, id), persisted: true };
 }
 
 export async function authorizeDevice(deviceId: string, label?: string): Promise<AdminAccessState> {
   const id = cleanId(deviceId);
   if (!id) throw new Error('ID de dispositivo inválido.');
-  const state = await readState();
-  if (!state.allowedDevices.some((d) => d.value === id)) {
-    state.allowedDevices.push({ value: id, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() });
-    const ok = await writeState(state);
-    if (!ok) throw new Error(`Não foi possível salvar a autorização (${storageReason()}). Configure ADMIN_ALLOWED_DEVICE_IDS no ambiente ou um armazenamento persistente.`);
+  try {
+    await mutateState((state) => {
+      if (state.allowedDevices.some((d) => d.value === id)) return { state, result: null };
+      return {
+        state: { ...state, allowedDevices: [...state.allowedDevices, { value: id, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() }] },
+        result: null,
+      };
+    });
+  } catch (e) {
+    if (e instanceof Error && /armazenamento/i.test(e.message)) {
+      throw new Error(`Não foi possível salvar a autorização (${storageReason()}). Configure ADMIN_ALLOWED_DEVICE_IDS no ambiente ou um armazenamento persistente.`);
+    }
+    throw e;
   }
   return mergedState(await readState());
 }
 
 export async function revokeDevice(deviceId: string): Promise<AdminAccessState> {
   const id = cleanId(deviceId);
-  const state = await readState();
-  if (id && (state.ownerDeviceId === id || envOwnerIds().includes(id))) throw new Error('O dispositivo owner não pode ser removido.');
-  const next = { ...state, allowedDevices: state.allowedDevices.filter((d) => d.value !== id) };
-  const ok = await writeState(next);
-  if (!ok) throw new Error(`Não foi possível salvar (${storageReason()}).`);
+  try {
+    await mutateState((state) => {
+      if (id && (state.ownerDeviceId === id || envOwnerIds().includes(id))) {
+        throw new Error('O dispositivo owner não pode ser removido.');
+      }
+      return { state: { ...state, allowedDevices: state.allowedDevices.filter((d) => d.value !== id) }, result: null };
+    });
+  } catch (e) {
+    if (e instanceof Error && /armazenamento/i.test(e.message)) {
+      throw new Error(`Não foi possível salvar (${storageReason()}).`);
+    }
+    throw e;
+  }
   return mergedState(await readState());
 }
 
 export async function authorizeIp(ip: string, label?: string): Promise<AdminAccessState> {
   const n = normalizeIp(ip);
   if (!n) throw new Error('IP inválido.');
-  const state = await readState();
-  if (!state.allowedIps.some((e) => normalizeIp(e.value) === n)) {
-    state.allowedIps.push({ value: n, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() });
-    const ok = await writeState(state);
-    if (!ok) throw new Error('Não foi possível salvar a autorização (armazenamento indisponível).');
+  try {
+    await mutateState((state) => {
+      if (state.allowedIps.some((e) => normalizeIp(e.value) === n)) return { state, result: null };
+      return {
+        state: { ...state, allowedIps: [...state.allowedIps, { value: n, label: label?.trim().slice(0, 60) || undefined, addedAt: new Date().toISOString() }] },
+        result: null,
+      };
+    });
+  } catch (e) {
+    if (e instanceof Error && /armazenamento/i.test(e.message)) {
+      throw new Error('Não foi possível salvar a autorização (armazenamento indisponível).');
+    }
+    throw e;
   }
   return mergedState(await readState());
 }
 
 export async function revokeIp(ip: string): Promise<AdminAccessState> {
   const n = normalizeIp(ip);
-  const state = await readState();
-  const next = { ...state, allowedIps: state.allowedIps.filter((e) => normalizeIp(e.value) !== n) };
-  const ok = await writeState(next);
-  if (!ok) throw new Error(`Não foi possível salvar (${storageReason()}).`);
+  try {
+    await mutateState((state) => ({
+      state: { ...state, allowedIps: state.allowedIps.filter((e) => normalizeIp(e.value) !== n) },
+      result: null,
+    }));
+  } catch (e) {
+    if (e instanceof Error && /armazenamento/i.test(e.message)) {
+      throw new Error(`Não foi possível salvar (${storageReason()}).`);
+    }
+    throw e;
+  }
   return mergedState(await readState());
 }
 
-export function clientIpFromHeaders(h: Headers): string {
-  const forwarded = h.get('x-forwarded-for') || h.get('x-real-ip') || '';
-  const ip = forwarded.split(',')[0].trim();
+export function clientIpFromHeaders(h: { get(name: string): string | null }): string {
+  // x-real-ip primeiro (definido pela Vercel e não controlável pelo cliente).
+  const real = (h.get('x-real-ip') || '').trim();
+  const forwarded = h.get('x-forwarded-for') || '';
+  const ip = real || forwarded.split(',')[0].trim();
   if (ip) return ip.replace(/^\[|\]$/g, '').replace(/^::ffff:/i, '');
   return '';
 }

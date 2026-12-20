@@ -1,4 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+﻿# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
 /node_modules
@@ -51,3 +51,14 @@ android/*.apk.idsig
 # artefatos de compilacao do APK
 android/build-phone/
 android/build-tv/
+# keep: script de build e material de assinatura (sem segredos)
+!android/build.sh
+!android/keystore/
+!android/keystore/release.properties.example
+
+# segredos de assinatura Android (local) - NUNCA commitar
+android/keystore/release.properties
+android/keystore/*.keystore
+android/keystore/*.jks
+android/keystore/*.p12
+android/keystore/*.pem

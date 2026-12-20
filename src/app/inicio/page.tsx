@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Tv, Radio } from "lucide-react";
+import { ChevronRight, Tv, Radio, Baby } from "lucide-react";
 import { HeroBanner, HeroItem } from "@/components/media/HeroBanner";
 import { CarouselItem, MediaCarousel } from "@/components/media/MediaCarousel";
 import { MediaCard } from "@/components/media/MediaCard";
 import { RowSkeleton, HeroSkeleton } from "@/components/media/Skeletons";
 import { useHistory } from "@/hooks/useHistory";
 import { usePlayerSettings } from "@/hooks/usePlayerSettings";
+import { useProfile } from "@/components/profile/ProfileProvider";
 import { imgUrl } from "@/lib/utils";
 import { isAdultText, isAdultChannel } from "@/lib/adult";
 import { TmdbDetails, Channel, SportEvent, CalendarItem } from "@/types";
@@ -41,7 +42,7 @@ function SectionHead({ title, eyebrow, href }: { title: string; eyebrow: string;
         <h2 className="section-title truncate">{title}</h2>
       </div>
       {href && (
-        <Link href={href} className="group inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-text-muted transition-colors hover:text-white">
+        <Link href={href} className="group inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-text-muted transition-colors hover:text-text">
           Ver tudo <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
@@ -51,9 +52,14 @@ function SectionHead({ title, eyebrow, href }: { title: string; eyebrow: string;
 
 type ContinueCard = { key: string; id: string; title: string; image?: string; href: string; kind: "filme" | "serie" | "anime" | "dorama"; progress?: number; subtitle?: string };
 
+type RawHomeCat = { id: string; title: string; eyebrow: string; href?: string; items: (TmdbDetails & { kind: "filme" | "serie" })[] };
+
 export default function InicioPage() {
   const { items: history } = useHistory();
   const { settings } = usePlayerSettings();
+  const { active: activeProfile, ready: profileReady } = useProfile();
+  const isKids = activeProfile?.kind === "kids";
+  const profileKey = profileReady ? (activeProfile?.id || "anon") : "";
   const [hero, setHero] = useState<HeroItem | null>(null);
   const [movies, setMovies] = useState<CardItem[]>([]);
   const [series, setSeries] = useState<CardItem[]>([]);
@@ -66,12 +72,15 @@ export default function InicioPage() {
   const [continueCards, setContinueCards] = useState<ContinueCard[]>([]);
   const [serverCards, setServerCards] = useState<ContinueCard[]>([]);
   const [lists, setLists] = useState<{ id: string; title: string; note: string; cards: CardItem[] }[]>([]);
+  const [homeCats, setHomeCats] = useState<{ id: string; title: string; eyebrow: string; href?: string; cards: CardItem[] }[]>([]);
   const [dubbedSet, setDubbedSet] = useState<Set<string>>(new Set());
   const hideAdult = settings.hideAdult;
 
   // Continuar assistindo vindo do servidor (funciona em qualquer aparelho).
   useEffect(() => {
+    if (!profileReady) return;
     let alive = true;
+    setServerCards([]);
     (async () => {
       try {
         const r = await fetch('/api/library/progress', { cache: 'no-store' });
@@ -79,33 +88,62 @@ export default function InicioPage() {
         const j = await r.json();
         if (!alive || !j?.ok || !Array.isArray(j.data)) return;
         const baseHref = (k: string, id: string) => `/${k === 'filme' ? 'filmes' : k === 'serie' ? 'series' : k === 'anime' ? 'animes' : 'doramas'}/${id}`;
-        const cards: ContinueCard[] = j.data
-          .filter((e: { position: number; duration: number }) => !e.duration || e.position / e.duration < 0.95)
-          .slice(0, 12)
-          .map((e: { kind: 'filme' | 'serie' | 'anime' | 'dorama'; id: string; title?: string; poster?: string; season?: number; episode?: number; position: number; duration: number }) => {
-            const pct = e.duration > 0 ? Math.min(99, Math.round((e.position / e.duration) * 100)) : 0;
-            const qs = new URLSearchParams();
-            if (e.season) { qs.set('s', String(e.season)); qs.set('e', String(e.episode || 1)); }
-            qs.set('play', '1');
-            return {
-              key: `srv-${e.kind}-${e.id}`,
-              id: e.id,
-              title: e.title || `${e.kind === 'filme' ? 'Filme' : e.kind === 'serie' ? 'Série' : e.kind === 'anime' ? 'Anime' : 'Dorama'} #${e.id}`,
-              image: e.poster ? imgUrl(e.poster, 'w500') || e.poster : undefined,
-              href: `${baseHref(e.kind, e.id)}?${qs.toString()}`,
-              kind: e.kind,
-              progress: pct,
-              subtitle: e.season ? `T${e.season} · E${e.episode || 1}` : undefined,
-            };
-          });
+        const raw = (j.data as { kind: 'filme' | 'serie' | 'anime' | 'dorama'; id: string; title?: string; poster?: string; season?: number; episode?: number; position: number; duration: number }[])
+          .filter((e) => !e.duration || e.position / e.duration < 0.95)
+          .slice(0, 12);
+        if (isKids) {
+          // Perfil kids: só mostra o que o servidor confirmar como conteúdo até 12 anos.
+          const checked = await Promise.all(raw.map(async (e) => {
+            try {
+              const res = await fetch(`/api/tmdb/details?kind=${e.kind}&id=${encodeURIComponent(e.id)}`, { cache: 'no-store' });
+              if (!res.ok) return null;
+              const det = await res.json();
+              if (!det?.ok || !det.data) return null;
+              const d = det.data as TmdbDetails;
+              const pct = e.duration > 0 ? Math.min(99, Math.round((e.position / e.duration) * 100)) : 0;
+              const qs = new URLSearchParams();
+              if (e.season) { qs.set('s', String(e.season)); qs.set('e', String(e.episode || 1)); }
+              qs.set('play', '1');
+              return {
+                key: `srv-${e.kind}-${e.id}`,
+                id: e.id,
+                title: d.title || d.name || e.title || `Título #${e.id}`,
+                image: imgUrl(d.poster_path || d.backdrop_path, 'w500') || (e.poster ? imgUrl(e.poster, 'w500') || e.poster : undefined),
+                href: `${baseHref(e.kind, e.id)}?${qs.toString()}`,
+                kind: e.kind,
+                progress: pct,
+                subtitle: e.season ? `T${e.season} · E${e.episode || 1}` : undefined,
+              } as ContinueCard;
+            } catch { return null; }
+          }));
+          if (alive) setServerCards(checked.filter((c): c is ContinueCard => c !== null));
+          return;
+        }
+        const cards: ContinueCard[] = raw.map((e) => {
+          const pct = e.duration > 0 ? Math.min(99, Math.round((e.position / e.duration) * 100)) : 0;
+          const qs = new URLSearchParams();
+          if (e.season) { qs.set('s', String(e.season)); qs.set('e', String(e.episode || 1)); }
+          qs.set('play', '1');
+          return {
+            key: `srv-${e.kind}-${e.id}`,
+            id: e.id,
+            title: e.title || `${e.kind === 'filme' ? 'Filme' : e.kind === 'serie' ? 'Série' : e.kind === 'anime' ? 'Anime' : 'Dorama'} #${e.id}`,
+            image: e.poster ? imgUrl(e.poster, 'w500') || e.poster : undefined,
+            href: `${baseHref(e.kind, e.id)}?${qs.toString()}`,
+            kind: e.kind,
+            progress: pct,
+            subtitle: e.season ? `T${e.season} · E${e.episode || 1}` : undefined,
+          };
+        });
         if (alive) setServerCards(cards);
       } catch { /* sem conta: segue lista local */ }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [profileReady, profileKey, isKids]);
 
-  // Listas do editor, com curadoria escrita a mao.
+  // Listas do editor, com curadoria escrita a mão (não entram no perfil kids).
   useEffect(() => {
+    if (!profileReady || isKids) { setLists([]); setDubbedSet(new Set()); return; }
     let alive = true;
     (async () => {
       try {
@@ -133,7 +171,7 @@ export default function InicioPage() {
       } catch { /* sem listas */ }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [profileReady, profileKey, isKids]);
 
   const allContinue = [
     ...serverCards,
@@ -141,6 +179,7 @@ export default function InicioPage() {
   ];
 
   useEffect(() => {
+    if (!profileReady) return;
     let alive = true;
     async function loadContinue() {
       const baseHref = (kind: string, id: string) => `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${id}`;
@@ -155,6 +194,35 @@ export default function InicioPage() {
         return { key: `${h.kind}-${h.id}-${h.season || 0}-${h.episode || 0}`, id: h.id, title, image, href, kind: h.kind, progress: h.progress, subtitle: h.season ? `T${h.season} · E${h.episode || 1}` : undefined };
       });
       if (!alive) return;
+
+      if (isKids) {
+        // Perfil kids: histórico só aparece depois de confirmado como conteúdo até 12 anos.
+        const checked = await Promise.all(base.map(async (c) => {
+          try {
+            const r = await fetch(`/api/tmdb/details?kind=${c.kind}&id=${encodeURIComponent(c.id)}`, { cache: "no-store" });
+            if (!r.ok) return null;
+            const j = await r.json();
+            if (!j?.ok || !j.data) return null;
+            const d = j.data as TmdbDetails;
+            const title = d.title || d.name || c.title;
+            const rawImg = d.poster_path || d.backdrop_path || "";
+            const image = imgUrl(rawImg, "w500") || c.image;
+            const params = new URLSearchParams();
+            if (title) params.set("title", title);
+            if (rawImg) params.set("poster", rawImg);
+            if (c.kind !== "filme" && c.subtitle) { const m = c.subtitle.match(/T(\d+) · E(\d+)/); if (m) { params.set("s", m[1]); params.set("e", m[2]); } }
+            if (!params.has('play')) {
+              const hadPlay = c.href.includes('play=1');
+              if (hadPlay) params.set('play', '1');
+            }
+            const href = `${baseHref(c.kind, c.id)}${params.toString() ? `?${params.toString()}` : ""}`;
+            return { ...c, title, image, href };
+          } catch { return null; }
+        }));
+        if (alive) setContinueCards(checked.filter((c): c is NonNullable<typeof c> => c !== null));
+        return;
+      }
+
       setContinueCards(base);
       const missing = base.filter((c) => !c.image || c.title.endsWith(`#${c.id}`));
       if (missing.length === 0) return;
@@ -180,13 +248,54 @@ export default function InicioPage() {
     }
     void loadContinue();
     return () => { alive = false; };
-  }, [history]);
+  }, [history, profileReady, profileKey, isKids]);
 
   useEffect(() => {
+    if (!profileReady) return;
     let alive = true;
-    async function load() {
+    setLoading(true);
+    setHero(null); setMovies([]); setSeries([]); setAnimes([]); setDoramas([]);
+    setChannels([]); setEvents([]); setCalendar([]); setHomeCats([]);
+
+    async function loadKids() {
       try {
-        const [mRes, sRes, aRes, dRes, cRes, eRes, calRes] = await Promise.all([
+        const hRes = await fetch("/api/tmdb/home", { cache: "no-store" });
+        const hJ = await hRes.json().catch(() => null);
+        if (!alive) return;
+        const rawCats = (hJ?.ok && Array.isArray(hJ.data) ? hJ.data : []) as RawHomeCat[];
+        const cats = rawCats
+          .map((cat) => ({
+            id: cat.id, title: cat.title, eyebrow: cat.eyebrow, href: cat.href,
+            cards: (cat.items || []).map((it) => mapDetail(it, it.kind)),
+          }))
+          .filter((cat) => cat.cards.length > 0);
+        setHomeCats(cats);
+
+        // Destaque: primeiro título kids com imagem e sinopse.
+        let pick: (TmdbDetails & { kind: "filme" | "serie" }) | undefined;
+        for (const cat of rawCats) {
+          pick = (cat.items || []).find((it) => (it.backdrop_path || it.poster_path) && it.overview)
+            || (cat.items || []).find((it) => it.poster_path);
+          if (pick) break;
+        }
+        if (pick) {
+          setHero({
+            id: String(pick.id),
+            title: pick.title || pick.name || "Destaque",
+            overview: pick.overview,
+            backdrop: imgUrl(pick.backdrop_path, "original") || undefined,
+            poster: imgUrl(pick.poster_path, "w500") || undefined,
+            rating: pick.vote_average,
+            year: (pick.release_date || pick.first_air_date || "").slice(0, 4),
+            kind: pick.kind,
+          });
+        }
+      } finally { if (alive) setLoading(false); }
+    }
+
+    async function loadAdult() {
+      try {
+        const [mRes, sRes, aRes, dRes, cRes, eRes, calRes, hRes] = await Promise.all([
           fetch("/api/superflix/catalog?category=filme&limit=18"),
           fetch("/api/superflix/catalog?category=serie&limit=14"),
           fetch("/api/superflix/catalog?category=anime&limit=14"),
@@ -194,8 +303,9 @@ export default function InicioPage() {
           fetch("/api/superflix/canais?limit=18"),
           fetch("/api/superflix/eventos?limit=8"),
           fetch("/api/superflix/calendario"),
+          fetch("/api/tmdb/home"),
         ]);
-        const [mJ, sJ, aJ, dJ, cJ, eJ, calJ] = await Promise.all([mRes.json(), sRes.json(), aRes.json(), dRes.json(), cRes.json(), eRes.json(), calRes.json()]);
+        const [mJ, sJ, aJ, dJ, cJ, eJ, calJ, hJ] = await Promise.all([mRes.json(), sRes.json(), aRes.json(), dRes.json(), cRes.json(), eRes.json(), calRes.json(), hRes.json().catch(() => null)]);
         const mIds: string[] = mJ.data || [];
         const sIds: string[] = sJ.data || [];
         const aIds: string[] = aJ.data || [];
@@ -217,20 +327,39 @@ export default function InicioPage() {
           setHero({ id: String(heroId), title: `Filme #${heroId}`, overview: "Explore este título no catálogo.", kind: "filme" });
         }
         setMovies(mCards); setSeries(sCards); setAnimes(aCards); setDoramas(dCards);
+        if (hJ?.ok && Array.isArray(hJ.data)) {
+          const cats = (hJ.data as { id: string; title: string; eyebrow: string; href?: string; items: (TmdbDetails & { kind: "filme" | "serie" })[] }[])
+            .map((cat) => ({
+              id: cat.id, title: cat.title, eyebrow: cat.eyebrow, href: cat.href,
+              cards: (cat.items || []).map((it) => mapDetail(it, it.kind)),
+            }))
+            .filter((cat) => cat.cards.length > 0);
+          setHomeCats(cats);
+        }
         setChannels(cJ.data || []);
         setEvents(eJ.data || []);
         setCalendar((calJ.data || []).slice(0, 12));
       } finally { if (alive) setLoading(false); }
     }
-    load();
+
+    void (isKids ? loadKids() : loadAdult());
     return () => { alive = false; };
-  }, []);
+  }, [profileReady, profileKey, isKids]);
 
   return (
     <div className="pb-16">
       {loading && !hero ? <HeroSkeleton /> : hero ? <HeroBanner item={hero} /> : null}
 
       <div className="relative z-10 pt-6">
+        {isKids && (
+          <div className="container-app mb-2">
+            <div className="flex items-center gap-2.5 rounded-[14px] border border-brand/30 bg-brand/10 px-4 py-2.5 text-[13px] text-text">
+              <Baby size={16} className="shrink-0 text-brand-light" />
+              <span>Perfil infantil: mostrando apenas conteúdo infantil e familiar, com classificação até 12 anos.</span>
+            </div>
+          </div>
+        )}
+
         {allContinue.length > 0 && (
           <section className="section !pt-2">
             <SectionHead eyebrow="Sua conta" title="Continuar assistindo" />
@@ -258,114 +387,133 @@ export default function InicioPage() {
           </section>
         ))}
 
-        <section className="section !pt-4">
-          <SectionHead eyebrow="Catálogo" title="Filmes" href="/filmes" />
-          {loading && movies.length === 0 ? <RowSkeleton /> : (
-            <MediaCarousel>{movies.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="filme" /></CarouselItem>)}</MediaCarousel>
-          )}
-        </section>
+        {homeCats.map((c) => {
+          const cards = c.cards.filter((m) => !hideAdult || !isAdultText(m.title));
+          if (cards.length === 0) return null;
+          return (
+            <section key={c.id} className="section !pt-2">
+              <SectionHead eyebrow={c.eyebrow} title={c.title} href={c.href} />
+              <MediaCarousel>
+                {cards.map((m) => (
+                  <CarouselItem key={`${c.id}-${m.kind}-${m.id}`}>
+                    <MediaCard {...m} dubbed={dubbedSet.has(`${m.kind}:${m.id}`)} />
+                  </CarouselItem>
+                ))}
+              </MediaCarousel>
+            </section>
+          );
+        })}
 
-        <section className="section">
-          <SectionHead eyebrow="Catálogo" title="Séries" href="/series" />
-          {loading && series.length === 0 ? <RowSkeleton /> : (
-            <MediaCarousel>{series.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="serie" /></CarouselItem>)}</MediaCarousel>
-          )}
-        </section>
+        {!isKids && (<>
+          <section className="section !pt-4">
+            <SectionHead eyebrow="Catálogo" title="Filmes" href="/filmes" />
+            {loading && movies.length === 0 ? <RowSkeleton /> : (
+              <MediaCarousel>{movies.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="filme" /></CarouselItem>)}</MediaCarousel>
+            )}
+          </section>
 
-        <section className="section">
-          <SectionHead eyebrow="Catálogo" title="Animes" href="/animes" />
-          {loading && animes.length === 0 ? <RowSkeleton /> : (
-            <MediaCarousel>{animes.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="anime" /></CarouselItem>)}</MediaCarousel>
-          )}
-        </section>
+          <section className="section">
+            <SectionHead eyebrow="Catálogo" title="Séries" href="/series" />
+            {loading && series.length === 0 ? <RowSkeleton /> : (
+              <MediaCarousel>{series.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="serie" /></CarouselItem>)}</MediaCarousel>
+            )}
+          </section>
 
-        <section className="section">
-          <SectionHead eyebrow="Catálogo" title="Doramas" href="/doramas" />
-          {loading && doramas.length === 0 ? <RowSkeleton /> : (
-            <MediaCarousel>{doramas.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="dorama" /></CarouselItem>)}</MediaCarousel>
-          )}
-        </section>
+          <section className="section">
+            <SectionHead eyebrow="Catálogo" title="Animes" href="/animes" />
+            {loading && animes.length === 0 ? <RowSkeleton /> : (
+              <MediaCarousel>{animes.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="anime" /></CarouselItem>)}</MediaCarousel>
+            )}
+          </section>
 
-        <section className="section">
-          <SectionHead eyebrow="Ao vivo" title="Canais de TV" href="/canais" />
-          {channels.length === 0 && !loading ? (
-            <p className="container-app text-sm text-text-muted">Nenhum canal disponível no momento.</p>
-          ) : (
-            <MediaCarousel>
-              {channels.filter((ch) => !hideAdult || !isAdultChannel(ch)).slice(0, 18).map((ch) => (
-                <CarouselItem key={ch.id} className="w-[60vw] sm:w-[38vw] md:w-[29vw] lg:w-[21vw] xl:w-[17vw] max-w-[300px]">
-                  <Link href={`/canais?canal=${encodeURIComponent(ch.id)}`} className="group block">
-                    <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#10131a] ring-1 ring-white/[0.06] transition duration-300 group-hover:-translate-y-1 group-hover:ring-brand/45 group-hover:shadow-lift">
-                      <div className="absolute inset-0 grid place-items-center p-6">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {ch.logo_url ? <img src={ch.logo_url} alt={ch.name} className="max-h-full max-w-full object-contain opacity-90 transition duration-300 group-hover:scale-105 group-hover:opacity-100" loading="lazy" /> : <Tv size={26} className="text-text-dim" />}
+          <section className="section">
+            <SectionHead eyebrow="Catálogo" title="Doramas" href="/doramas" />
+            {loading && doramas.length === 0 ? <RowSkeleton /> : (
+              <MediaCarousel>{doramas.filter(m => !hideAdult || !isAdultText(m.title)).map(m => <CarouselItem key={m.id}><MediaCard {...m} kind="dorama" /></CarouselItem>)}</MediaCarousel>
+            )}
+          </section>
+
+          <section className="section">
+            <SectionHead eyebrow="Ao vivo" title="Canais de TV" href="/canais" />
+            {channels.length === 0 && !loading ? (
+              <p className="container-app text-sm text-text-muted">Nenhum canal disponível no momento.</p>
+            ) : (
+              <MediaCarousel>
+                {channels.filter((ch) => !hideAdult || !isAdultChannel(ch)).slice(0, 18).map((ch) => (
+                  <CarouselItem key={ch.id} className="w-[60vw] sm:w-[38vw] md:w-[29vw] lg:w-[21vw] xl:w-[17vw] max-w-[300px]">
+                    <Link href={`/canais?canal=${encodeURIComponent(ch.id)}`} className="group block">
+                      <div className="relative aspect-video overflow-hidden rounded-[14px] border border-line bg-surface-2 transition-colors duration-200 group-hover:border-brand/60">
+                        <div className="absolute inset-0 grid place-items-center p-6">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {ch.logo_url ? <img src={ch.logo_url} alt={ch.name} className="max-h-full max-w-full object-contain opacity-90 transition duration-300 group-hover:scale-105 group-hover:opacity-100" loading="lazy" /> : <Tv size={26} className="text-text-dim" />}
+                        </div>
+                        <span className="absolute left-2.5 top-2.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-white/90">Ao vivo</span>
                       </div>
-                      <span className="absolute left-2.5 top-2.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-white/85 ring-1 ring-white/10 backdrop-blur">Ao vivo</span>
-                    </div>
-                    <p className="mt-2.5 truncate font-display text-[13.5px] font-semibold text-white/95 group-hover:text-white">{ch.name}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-text-dim">{ch.category || "Canal ao vivo"}</p>
-                  </Link>
-                </CarouselItem>
-              ))}
-            </MediaCarousel>
-          )}
-        </section>
+                      <p className="mt-2.5 truncate font-display text-[13.5px] font-semibold text-text">{ch.name}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-text-dim">{ch.category || "Canal ao vivo"}</p>
+                    </Link>
+                  </CarouselItem>
+                ))}
+              </MediaCarousel>
+            )}
+          </section>
 
-        <section className="section">
-          <SectionHead eyebrow="Esportes" title="Eventos ao vivo" href="/eventos" />
-          {events.length === 0 && !loading ? (
-            <p className="container-app text-sm text-text-muted">Nenhum evento no momento.</p>
-          ) : (
-            <MediaCarousel>
-              {events.slice(0, 12).map((ev, idx) => (
-                <CarouselItem key={ev.id || idx} className="w-[68vw] sm:w-[44vw] md:w-[32vw] lg:w-[23vw] xl:w-[19vw] max-w-[340px]">
-                  <Link href="/eventos" className="group block">
-                    <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#10131a] ring-1 ring-white/[0.06] transition duration-300 group-hover:-translate-y-1 group-hover:ring-brand/45 group-hover:shadow-lift">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {ev.event_logo || ev.image || ev.thumbnail ? <img src={ev.event_logo || ev.image || ev.thumbnail} alt={ev.name} className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" loading="lazy" /> : <div className="grid h-full w-full place-items-center text-text-dim"><Radio size={26} /></div>}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                      <span className="badge-live absolute left-2.5 top-2.5">AO VIVO</span>
-                    </div>
-                    <p className="mt-2.5 truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-light">{ev.sport || "Evento"}</p>
-                    <h3 className="mt-0.5 font-display text-[13.5px] font-semibold leading-snug text-white/95 line-clamp-2">{ev.name || ev.title || "Evento esportivo"}</h3>
-                  </Link>
-                </CarouselItem>
-              ))}
-            </MediaCarousel>
-          )}
-        </section>
+          <section className="section">
+            <SectionHead eyebrow="Esportes" title="Eventos ao vivo" href="/eventos" />
+            {events.length === 0 && !loading ? (
+              <p className="container-app text-sm text-text-muted">Nenhum evento no momento.</p>
+            ) : (
+              <MediaCarousel>
+                {events.slice(0, 12).map((ev, idx) => (
+                  <CarouselItem key={ev.id || idx} className="w-[68vw] sm:w-[44vw] md:w-[32vw] lg:w-[23vw] xl:w-[19vw] max-w-[340px]">
+                    <Link href="/eventos" className="group block">
+                      <div className="relative aspect-video overflow-hidden rounded-[14px] border border-line bg-surface-2 transition-colors duration-200 group-hover:border-brand/60">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {ev.event_logo || ev.image || ev.thumbnail ? <img src={ev.event_logo || ev.image || ev.thumbnail} alt={ev.name} className="h-full w-full object-cover opacity-90 transition duration-300 group-hover:scale-105" loading="lazy" /> : <div className="grid h-full w-full place-items-center text-text-dim"><Radio size={26} /></div>}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                        <span className="badge-live absolute left-2.5 top-2.5">AO VIVO</span>
+                      </div>
+                      <p className="mt-2.5 truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-light">{ev.sport || "Evento"}</p>
+                      <h3 className="mt-0.5 font-display text-[13.5px] font-semibold leading-snug text-text line-clamp-2">{ev.name || ev.title || "Evento esportivo"}</h3>
+                    </Link>
+                  </CarouselItem>
+                ))}
+              </MediaCarousel>
+            )}
+          </section>
 
-        <section className="section">
-          <SectionHead eyebrow="Em breve" title="Próximos lançamentos" href="/calendario" />
-          {calendar.length === 0 && !loading ? (
-            <p className="container-app text-sm text-text-muted">Nenhum lançamento encontrado.</p>
-          ) : (
-            <div className="container-app grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 stagger">
-              {calendar.slice(0, 9).map((item, idx) => {
-                const title = item.title || item.name || "Lançamento";
-                const kind = item.type === "movie" ? "filme" : "serie";
-                const href = item.tmdb_id ? `/${kind === "filme" ? "filmes" : "series"}/${item.tmdb_id}` : "/calendario";
-                return (
-                  <Link key={`${item.tmdb_id}-${idx}`} href={href} className="surface group flex gap-4 p-3 hover:border-brand/40">
-                    <div className="h-[84px] w-[56px] shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-white/[0.06]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {item.poster ? <img src={imgUrl(item.poster, "w342") || item.poster} alt={title} className="h-full w-full object-cover" loading="lazy" /> : null}
-                    </div>
-                    <div className="min-w-0 py-0.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-light">{kind === "filme" ? "Filme" : "Série"}</p>
-                      <h3 className="mt-0.5 truncate font-display text-[14px] font-semibold text-white">{title}</h3>
-                      <p className="mt-0.5 truncate text-[11px] text-text-muted">
-                        {item.season ? `T${item.season}` : ""}{item.number ? ` · E${item.number}` : ""}
-                        {item.episode ? ` — ${item.episode}` : ""}
-                      </p>
-                      <p className="mt-1 text-[11px] text-text-dim">{item.air_date || item.date || ""}</p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
+          <section className="section">
+            <SectionHead eyebrow="Em breve" title="Próximos lançamentos" href="/calendario" />
+            {calendar.length === 0 && !loading ? (
+              <p className="container-app text-sm text-text-muted">Nenhum lançamento encontrado.</p>
+            ) : (
+              <div className="container-app grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {calendar.slice(0, 9).map((item, idx) => {
+                  const title = item.title || item.name || "Lançamento";
+                  const kind = item.type === "movie" ? "filme" : "serie";
+                  const href = item.tmdb_id ? `/${kind === "filme" ? "filmes" : "series"}/${item.tmdb_id}` : "/calendario";
+                  return (
+                    <Link key={`${item.tmdb_id}-${idx}`} href={href} className="surface group flex gap-4 p-3 hover:border-brand/50">
+                      <div className="h-[84px] w-[56px] shrink-0 overflow-hidden rounded-lg bg-surface-2 border border-line">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {item.poster ? <img src={imgUrl(item.poster, "w342") || item.poster} alt={title} className="h-full w-full object-cover" loading="lazy" /> : null}
+                      </div>
+                      <div className="min-w-0 py-0.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-light">{kind === "filme" ? "Filme" : "Série"}</p>
+                        <h3 className="mt-0.5 truncate font-display text-[14px] font-semibold text-text">{title}</h3>
+                        <p className="mt-0.5 truncate text-[11px] text-text-muted">
+                          {item.season ? `T${item.season}` : ""}{item.number ? ` · E${item.number}` : ""}
+                          {item.episode ? ` — ${item.episode}` : ""}
+                        </p>
+                        <p className="mt-1 text-[11px] text-text-dim">{item.air_date || item.date || ""}</p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </>)}
       </div>
     </div>
   );

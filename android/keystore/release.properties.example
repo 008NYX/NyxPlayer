@@ -1,0 +1,15 @@
+﻿# Modelo de configuração de assinatura (NÃO contém segredos).
+# Copie para: android/keystore/release.properties (arquivo local, já ignorado pelo git)
+# e preencha com os dados da SUA keystore de release.
+#
+# IMPORTANTE: use a MESMA keystore/alias que assinou as versões já publicadas.
+# Trocar a chave impede que usuários instalem atualizações por cima da versão anterior.
+#
+# Caminho da keystore (absoluto ou relativo à pasta android/)
+NYX_KEYSTORE_FILE=keystore/nyxplayer-release.keystore
+# Senha do keystore
+NYX_KEYSTORE_PASSWORD=COLOQUE_A_SENHA_DO_KEYSTORE
+# Alias da chave
+NYX_KEY_ALIAS=nyxplayer-release
+# Senha da chave (geralmente igual à do keystore)
+NYX_KEY_PASSWORD=COLOQUE_A_SENHA_DA_CHAVE

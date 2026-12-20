@@ -119,6 +119,14 @@ export interface TmdbDetails {
   genres?: { id: number; name: string }[];
   credits?: { cast: { id: number; name: string; character?: string; profile_path?: string }[] };
   seasons?: { id?: number; season_number: number; name: string; episode_count: number; poster_path?: string }[];
+  adult?: boolean;
+  genre_ids?: number[];
+  release_dates?: {
+    results?: { iso_3166_1: string; release_dates?: { certification?: string }[] }[];
+  };
+  content_ratings?: {
+    results?: { iso_3166_1: string; rating?: string }[];
+  };
 }
 
 export interface TmdbSeason {

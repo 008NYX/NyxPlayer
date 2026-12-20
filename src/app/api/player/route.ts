@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { canWatch } from '@/lib/accounts';
 import { getSessionAccount } from '@/lib/authServer';
+import { isKidsSafe } from '@/lib/kids';
+import { isKidsSession } from '@/lib/kidsServer';
+import { getDetails } from '@/services/tmdb';
 import { buildPlayerSources } from '@/services/content';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +57,18 @@ export async function POST(req: NextRequest) {
   }
 
   const { kind, id, season, episode, options } = parsed.data;
+
+  // Perfil kids: só libera playback de títulos confirmados até 12 anos.
+  if (await isKidsSession()) {
+    const details = await getDetails(kind, id).catch(() => null);
+    if (!isKidsSafe(details, kind)) {
+      return NextResponse.json(
+        { ok: false, code: 'KIDS_BLOCKED', error: 'Este título não está disponível no perfil Kids.' },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+  }
+
   const sources = buildPlayerSources(kind, id, season, episode, options);
   return NextResponse.json(
     { ok: true, data: { url: sources[0].url, sources } },

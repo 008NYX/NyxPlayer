@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChannels, getChannelCategories } from "@/services/content";
 import { canWatchNow } from "@/lib/authServer";
+import { isKidsSession } from "@/lib/kidsServer";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,12 @@ export async function GET(req: NextRequest) {
   const genre = searchParams.get("genre") || undefined;
   const categories = searchParams.get("categories");
   try {
+    if (await isKidsSession()) {
+      return NextResponse.json(
+        { ok: false, code: "KIDS_BLOCKED", error: "Canais indisponíveis no perfil Kids.", data: [] },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
     if (categories) {
       const data = await getChannelCategories();
       return NextResponse.json({ ok: true, data });
@@ -20,7 +27,7 @@ export async function GET(req: NextRequest) {
     const safe = authed ? data : data.map((channel) => ({ ...channel, embed_url: undefined }));
     return NextResponse.json(
       { ok: true, data: safe },
-      { headers: { "Cache-Control": authed ? "s-maxage=300, stale-while-revalidate=600" : "private, no-store" } }
+      { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "Erro ao buscar canais";

@@ -45,6 +45,7 @@ export async function GET() {
       trialEndsAt: a.trialEndsAt || null,
       trialExpired,
       endsAt,
+      profileLimit: a.profileLimit ?? null,
       active: !a.disabled && (trial ? trialActive : !expired),
     };
   });

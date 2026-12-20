@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Maximize, RefreshCw, Lock, Sparkles, MessageCircle } from "lucide-react";
+import { AlertTriangle, Maximize, RefreshCw, Lock, Sparkles, MessageCircle, Baby } from "lucide-react";
 import Link from "next/link";
 import { PlayerOptions } from "@/types";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
   const [error, setError] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [trialEnded, setTrialEnded] = useState(false);
+  const [kidsBlocked, setKidsBlocked] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const frameRef = useRef<HTMLIFrameElement>(null);
 
@@ -55,6 +56,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
     setError(false);
     setNeedsAuth(false);
     setTrialEnded(false);
+    setKidsBlocked(false);
     setSrc("");
     setSources([]);
     setActiveId("");
@@ -70,6 +72,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         if (!alive) return;
         if (status === 401) { setNeedsAuth(true); setLoading(false); return; }
         if (status === 402 || json?.code === 'trial_expired') { setTrialEnded(true); setLoading(false); return; }
+        if (status === 403 && json?.code === 'KIDS_BLOCKED') { setKidsBlocked(true); setLoading(false); return; }
         if (!json?.ok || !json?.data?.url) { setError(true); setLoading(false); return; }
         const list: PlayerSource[] = Array.isArray(json.data.sources) && json.data.sources.length
           ? (json.data.sources as PlayerSource[])
@@ -91,6 +94,8 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
     if (!onProgress && !onEnded) return;
     const last = { at: 0 };
     function onMessage(e: MessageEvent) {
+      // Ignora mensagens de qualquer origem que não seja o iframe do player.
+      if (e.source !== frameRef.current?.contentWindow) return;
       const data = e.data as {
         source?: string;
         type?: string;
@@ -99,20 +104,6 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         data?: { event?: string; currentTime?: number; duration?: number };
       } | null;
       if (!data) return;
-
-      // Vidora: { type: 'PLAYER_EVENT', data: { event, currentTime, duration } }
-      if (data.type === 'PLAYER_EVENT' && e.origin === 'https://vidora.ac') {
-        const ev = data.data;
-        if (ev?.event === 'timeupdate' && typeof ev.currentTime === 'number') {
-          const now = Date.now();
-          if (now - last.at >= 5000) {
-            last.at = now;
-            onProgress?.(ev.currentTime, typeof ev.duration === 'number' ? ev.duration : 0);
-          }
-        }
-        if (ev?.event === 'ended') onEnded?.();
-        return;
-      }
 
       // BingeAPI
       if (data.source === 'bingeapi_player') {
@@ -157,9 +148,24 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
           <div className="w-14 h-14 mx-auto rounded-full bg-brand/15 border border-brand/30 grid place-items-center mb-4">
             <Lock size={24} className="text-brand-light" />
           </div>
-          <p className="text-white font-semibold">Entre na sua conta para assistir</p>
+          <p className="text-text font-semibold">Entre na sua conta para assistir</p>
           <p className="text-sm text-text-muted mt-1 max-w-sm mx-auto">O player só libera para contas ativas criadas pelo administrador.</p>
           <Link href="/login" className="btn-primary mx-auto mt-5 inline-flex">Fazer login</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (kidsBlocked) {
+    return (
+      <div className={cn("player-shell grid place-items-center bg-bg-card text-center p-8", className)}>
+        <div>
+          <div className="w-14 h-14 mx-auto rounded-full bg-brand/15 border border-brand/30 grid place-items-center mb-4">
+            <Baby size={24} className="text-brand-light" />
+          </div>
+          <p className="text-text font-semibold">Indisponível no perfil Kids</p>
+          <p className="text-sm text-text-muted mt-1.5 max-w-sm mx-auto">Este título não tem classificação até 12 anos. Troque para um perfil de adulto para assistir.</p>
+          <Link href="/perfis" className="btn-primary mx-auto mt-5 inline-flex">Trocar de perfil</Link>
         </div>
       </div>
     );
@@ -172,7 +178,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
           <div className="w-14 h-14 mx-auto rounded-full bg-amber-400/10 border border-amber-300/25 grid place-items-center mb-4">
             <Sparkles size={22} className="text-amber-300" />
           </div>
-          <p className="text-white font-semibold">Seu teste grátis terminou</p>
+          <p className="text-text font-semibold">Seu teste grátis terminou</p>
           <p className="text-sm text-text-muted mt-1.5 max-w-sm mx-auto">
             Continue explorando o site à vontade. Para voltar a assistir, é só escolher um plano. Leva um minuto.
           </p>
@@ -204,7 +210,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         {error && !loading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 z-10 p-6 text-center">
             <AlertTriangle className="text-brand" size={28} />
-            <p className="text-white font-medium">Não foi possível carregar o player.</p>
+            <p className="text-text font-medium">Não foi possível carregar o player.</p>
             <p className="text-sm text-text-muted max-w-md">A fonte pode estar indisponível no momento. Tente recarregar.</p>
             <button onClick={reload} className="btn-ghost mt-1"><RefreshCw size={16} /> Tentar novamente</button>
           </div>
@@ -235,16 +241,16 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
               className={cn(
                 "px-2.5 py-1.5 rounded border transition",
                 s.id === activeId
-                  ? "border-brand/50 bg-brand/15 text-white"
-                  : "border-white/10 hover:bg-white/5 hover:text-white"
+                  ? "border-brand/50 bg-brand/15 text-brand-light"
+                  : "border-line hover:bg-bg-hover hover:text-text"
               )}
               title={`Assistir pelo player ${s.label}`}
             >
               {s.label}
             </button>
           ))}
-          <button onClick={reload} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><RefreshCw size={13}/> Recarregar</button>
-          <button onClick={fullscreen} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded hover:bg-white/5 hover:text-white transition"><Maximize size={13}/> Tela cheia</button>
+          <button onClick={reload} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-line hover:bg-bg-hover hover:text-text transition"><RefreshCw size={13}/> Recarregar</button>
+          <button onClick={fullscreen} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-line hover:bg-bg-hover hover:text-text transition"><Maximize size={13}/> Tela cheia</button>
         </div>
       </div>
     </div>

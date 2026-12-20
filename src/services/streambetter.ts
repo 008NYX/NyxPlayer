@@ -29,10 +29,6 @@ export function buildSBPlayerUrl(kind: 'filme' | 'serie', id: string, season?: n
   return `${BASE}/serie/${tmdb}/${season ?? 1}/${episode ?? 1}`;
 }
 
-export function sbChannelUrl(id: string): string {
-  return `${BASE}/canal/${encodeURIComponent(id)}`;
-}
-
 const CATALOG: Record<MediaKind, { path: string; type?: string }> = {
   filme: { path: '/api/titles', type: 'movie' },
   serie: { path: '/api/titles', type: 'tv' },

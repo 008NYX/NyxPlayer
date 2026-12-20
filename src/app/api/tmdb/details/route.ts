@@ -1,6 +1,8 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getDetails, getTrending } from "@/services/tmdb";
 import { getCalendar } from "@/services/content";
+import { isKidsSafe, isKidsSafeListItem } from "@/lib/kids";
+import { isKidsSession } from "@/lib/kidsServer";
 import { CalendarItem, MediaKind, TmdbDetails } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -45,16 +47,30 @@ export async function GET(req: NextRequest) {
   const trending = searchParams.get("trending");
 
   try {
+    const kids = await isKidsSession();
+    const kidsBlocked = () =>
+      NextResponse.json(
+        { ok: false, code: "KIDS_BLOCKED", error: "Este título não está disponível no perfil Kids." },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+
     if (trending) {
       const t = kind === "filme" ? "movie" : "tv";
       const data = await getTrending(t);
-      return NextResponse.json({ ok: true, data });
+      const filtered = kids ? data.filter((d) => isKidsSafeListItem(d)) : data;
+      return NextResponse.json({ ok: true, data: filtered }, { headers: { "Cache-Control": "no-store" } });
     }
 
     if (!id) return NextResponse.json({ ok: false, error: "id obrigatório" }, { status: 400 });
 
     const data = await getDetails(kind, id);
-    if (data) return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
+    if (data) {
+      if (kids && !isKidsSafe(data, kind)) return kidsBlocked();
+      return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });
+    }
+
+    // Sem dados do TMDB não dá para confirmar a classificação: no perfil kids, bloqueia.
+    if (kids) return kidsBlocked();
 
     const cal = await fallbackFromCalendar(kind, id);
     if (cal) return NextResponse.json({ ok: true, data: cal, source: "calendar" }, { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } });

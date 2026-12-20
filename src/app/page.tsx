@@ -12,7 +12,6 @@ import {
   ArrowRight,
   MonitorPlay,
   Wifi,
-  Star,
   Download,
   Smartphone,
 } from 'lucide-react';
@@ -43,22 +42,22 @@ export default function Landing() {
   const heroMessage = 'Olá! Quero contratar o NyxPlayer. Pode me passar os valores?';
 
   return (
-    <div className="min-h-screen bg-[#080a0f]">
+    <div className="min-h-screen bg-bg text-text">
       {/* Barra superior */}
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#080a0f]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-line bg-bg/90 backdrop-blur-xl">
         <div className="container-app h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2" aria-label="NyxPlayer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/favicon.svg" alt="NyxPlayer" width={32} height={32} className="w-8 h-8 rounded-lg" />
-            <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-white">
-              Nyx<span className="text-gradient">Player</span>
+            <span className="font-display text-lg font-extrabold tracking-[-0.03em] text-text">
+              Nyx<span className="text-brand-light">Player</span>
             </span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm text-text-muted" aria-label="Seções">
-            <a href="#servicos" className="hover:text-white transition">Serviços</a>
-            <a href="#planos" className="hover:text-white transition">Planos</a>
-            <a href="#como-funciona" className="hover:text-white transition">Como funciona</a>
+            <a href="#servicos" className="hover:text-text transition-colors">Serviços</a>
+            <a href="#planos" className="hover:text-text transition-colors">Planos</a>
+            <a href="#como-funciona" className="hover:text-text transition-colors">Como funciona</a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -79,21 +78,18 @@ export default function Landing() {
       {/* Destaque */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 overflow-hidden">
-          {/* Imagem de fundo: sala de cinema escura */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/bg/cinema.jpg" alt="" aria-hidden className="h-full w-full object-cover object-center opacity-70" />
-          <div className="absolute inset-0 bg-[#080a0f]/35" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#080a0f]/20 via-[#080a0f]/55 to-[#080a0f]" />
+          <img src="/bg/cinema.jpg" alt="" aria-hidden className="h-full w-full object-cover object-center opacity-60" />
+          <div className="absolute inset-0 bg-bg/40" />
+          <div className="absolute inset-0 bg-gradient-to-b from-bg/25 via-bg/60 to-bg" />
         </div>
         <div className="relative container-app pt-16 pb-20 md:pt-24 md:pb-28 text-center">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-light border border-brand/30 bg-brand/10 rounded-full px-3 py-1.5">
-            <Star size={13} /> Streaming completo, sem complicação
-          </span>
+          <p className="eyebrow text-brand-light">Streaming completo, sem complicação</p>
 
-          <h1 className="mt-6 font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] md:text-6xl">
+          <h1 className="mt-5 font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.04em] md:text-6xl">
             Filmes, séries e TV ao vivo
             <br />
-            <span className="text-gradient">em um só lugar</span>
+            <span className="text-brand-light">em um só lugar</span>
           </h1>
 
           <p className="mt-5 max-w-2xl mx-auto text-base md:text-lg text-text-muted">
@@ -130,22 +126,22 @@ export default function Landing() {
       {/* Serviços */}
       <section id="servicos" className="container-app py-16 md:py-20 scroll-mt-20">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">O que vem incluso</p>
-          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">
+          <p className="eyebrow text-brand-light">O que vem incluso</p>
+          <h2 className="section-title mt-3">
             Tudo o que você assiste, em um só login
           </h2>
-          <p className="mt-3 text-text-muted">
+          <p className="page-sub mt-3">
             Catálogo grande, canais ao vivo e eventos no mesmo lugar. Sem instalar nada.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((s) => (
             <div key={s.title} className="surface p-6">
-              <span className="w-11 h-11 rounded-xl bg-brand/15 border border-brand/25 grid place-items-center">
+              <span className="w-11 h-11 rounded-[10px] bg-brand/10 border border-brand/25 grid place-items-center">
                 <s.icon size={20} className="text-brand-light" />
               </span>
-              <h3 className="mt-4 font-bold text-lg">{s.title}</h3>
+              <h3 className="mt-4 font-bold text-lg text-text">{s.title}</h3>
               <p className="mt-1.5 text-sm text-text-muted leading-relaxed">{s.text}</p>
             </div>
           ))}
@@ -153,19 +149,19 @@ export default function Landing() {
       </section>
 
       {/* Planos */}
-      <section id="planos" className="py-16 md:py-20 bg-surface/30 border-y border-line/60 scroll-mt-20">
+      <section id="planos" className="py-16 md:py-20 bg-bg-soft border-y border-line scroll-mt-20">
         <div className="container-app">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Planos</p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">
+            <p className="eyebrow text-brand-light">Planos</p>
+            <h2 className="section-title mt-3">
               Escolha por quanto tempo quer assistir
             </h2>
-            <p className="mt-3 text-text-muted">
+            <p className="page-sub mt-3">
               Quanto maior o período, menor o valor mensal. O plano de 2 meses é o mais vendido.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 stagger">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {plans.map((plan) => (
               <div
                 key={plan.id}
@@ -173,8 +169,8 @@ export default function Landing() {
               >
                 {plan.badge && (
                   <span
-                    className={`absolute -top-3 left-6 text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full ${
-                      plan.highlight ? 'bg-brand text-white' : 'bg-white/10 text-white border border-white/20'
+                    className={`absolute -top-3 left-6 text-[11px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-md ${
+                      plan.highlight ? 'bg-brand text-bg' : 'bg-bg-hover text-text border border-line'
                     }`}
                   >
                     {plan.badge}
@@ -182,15 +178,15 @@ export default function Landing() {
                 )}
 
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-white">{plan.name}</h3>
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-text">{plan.name}</h3>
                   {plan.discount && (
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand/15 text-brand-light border border-brand/30 whitespace-nowrap">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand/15 text-brand-light border border-brand/30 whitespace-nowrap">
                       {plan.discount}
                     </span>
                   )}
                 </div>
 
-                <p className="mt-4 font-display text-[2rem] font-extrabold tracking-[-0.04em]">{plan.price}</p>
+                <p className="mt-4 font-display text-[2rem] font-extrabold tracking-[-0.04em] text-text">{plan.price}</p>
                 <p className="text-sm text-text-muted mt-1">{plan.monthly}</p>
                 {plan.save && <p className="text-xs text-emerald-300 mt-1.5">{plan.save}</p>}
 
@@ -225,17 +221,17 @@ export default function Landing() {
       {/* Como funciona */}
       <section id="como-funciona" className="container-app py-16 md:py-20 scroll-mt-20">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Como funciona</p>
-          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">Três passos e pronto</h2>
+          <p className="eyebrow text-brand-light">Como funciona</p>
+          <h2 className="section-title mt-3">Três passos e pronto</h2>
         </div>
 
-        <div className="mt-10 grid gap-4 md:grid-cols-3 stagger">
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
           {steps.map((s) => (
             <div key={s.n} className="surface p-6">
-              <span className="w-9 h-9 rounded-full bg-brand grid place-items-center text-sm font-bold text-white">
+              <span className="w-9 h-9 rounded-full bg-brand grid place-items-center text-sm font-bold text-bg">
                 {s.n}
               </span>
-              <h3 className="mt-4 font-bold">{s.title}</h3>
+              <h3 className="mt-4 font-bold text-text">{s.title}</h3>
               <p className="mt-1.5 text-sm text-text-muted leading-relaxed">{s.text}</p>
             </div>
           ))}
@@ -243,7 +239,7 @@ export default function Landing() {
 
         <div className="mt-8 surface p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5 border-brand/30">
           <div>
-            <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em]">Pronto para começar?</h3>
+            <h3 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-text">Pronto para começar?</h3>
             <p className="text-sm text-text-muted mt-1">
               Fale com a gente no WhatsApp. Respondemos rápido e liberamos o acesso no mesmo dia.
             </p>
@@ -266,9 +262,9 @@ export default function Landing() {
       {/* Apps */}
       <section id="apps" className="container-app py-16 scroll-mt-20">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-light">Aplicativos</p>
-          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.035em] md:text-4xl">Instale no celular ou na TV</h2>
-          <p className="mt-3 text-sm text-text-muted leading-relaxed">
+          <p className="eyebrow text-brand-light">Aplicativos</p>
+          <h2 className="section-title mt-3">Instale no celular ou na TV</h2>
+          <p className="page-sub mt-3">
             Os dois aplicativos abrem a mesma conta e o mesmo catálogo. Escolha o aparelho.
           </p>
         </div>
@@ -276,10 +272,10 @@ export default function Landing() {
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <div className="surface p-6 flex flex-col justify-between gap-5">
             <div>
-              <div className="w-11 h-11 rounded-xl bg-brand/15 border border-brand/25 grid place-items-center text-brand-light">
+              <div className="w-11 h-11 rounded-[10px] bg-brand/10 border border-brand/25 grid place-items-center text-brand-light">
                 <Smartphone size={20} />
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-white">Android (celular e tablet)</h3>
+              <h3 className="mt-4 font-display text-xl font-bold text-text">Android (celular e tablet)</h3>
               <p className="mt-1.5 text-sm text-text-muted leading-relaxed">
                 Tela cheia, som e rotação livre. Instale o arquivo APK e abra pelo ícone do NyxPlayer.
               </p>
@@ -291,10 +287,10 @@ export default function Landing() {
 
           <div className="surface p-6 flex flex-col justify-between gap-5">
             <div>
-              <div className="w-11 h-11 rounded-xl bg-emerald-400/15 border border-emerald-300/25 grid place-items-center text-emerald-300">
+              <div className="w-11 h-11 rounded-[10px] bg-emerald-400/10 border border-emerald-300/25 grid place-items-center text-emerald-300">
                 <Tv size={20} />
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-white">TV Box e Android TV</h3>
+              <h3 className="mt-4 font-display text-xl font-bold text-text">TV Box e Android TV</h3>
               <p className="mt-1.5 text-sm text-text-muted leading-relaxed">
                 Abre direto na lista de apps da TV. Navegue com as setas do controle e confirme com OK.
               </p>
@@ -311,17 +307,17 @@ export default function Landing() {
       </section>
 
       {/* Rodapé */}
-      <footer className="border-t border-line bg-[#080a0f]">
+      <footer className="border-t border-line bg-bg-soft">
         <div className="container-app py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-text-muted">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/favicon.svg" alt="NyxPlayer" width={28} height={28} className="w-7 h-7 rounded-lg" />
-            <span className="font-semibold text-white">Nyx<span className="text-brand-light">Player</span></span>
+            <span className="font-semibold text-text">Nyx<span className="text-brand-light">Player</span></span>
           </div>
           <p className="text-xs text-text-dim text-center">
             Contato: {contact.whatsappDisplay}
           </p>
-          <Link href="/login" className="hover:text-white transition">Área do assinante</Link>
+          <Link href="/login" className="hover:text-text transition-colors">Área do assinante</Link>
         </div>
       </footer>
     </div>

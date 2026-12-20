@@ -1,7 +1,8 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { ADMIN_COOKIE, SESSION_HOURS, signSession } from '@/lib/session';
-import { claimOrCheckOwner } from '@/lib/adminAccess';
+import { ADMIN_COOKIE, SESSION_HOURS, isHttpsRequest, signSession } from '@/lib/session';
+import { claimOrCheckOwner, clientIpFromHeaders, getAdminAccessState, isIpAllowed } from '@/lib/adminAccess';
+import { rateLimitPersistent, resetRateLimitPersistent } from '@/lib/persistentRateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,18 +35,37 @@ async function sameSecret(input: string, secret: string): Promise<boolean> {
   return diff === 0;
 }
 
-function isHttps(req: NextRequest): boolean {
-  const proto = req.headers.get('x-forwarded-proto');
-  if (proto) return proto.split(',')[0].trim() === 'https';
-  return req.nextUrl.protocol === 'https:';
-}
-
 export async function POST(req: NextRequest) {
   const secret = readEnvSecret('ADMIN_PASSWORD');
   if (!secret) {
     return NextResponse.json(
       { ok: false, error: 'Senha de administração não está definida no servidor (ADMIN_PASSWORD). Peça ao dono do site para configurar.' },
       { status: 500 },
+    );
+  }
+
+  const ip = clientIpFromHeaders(req.headers);
+  try {
+    const access = await getAdminAccessState();
+    if (access.allowedIps.length > 0) {
+      const blocked = ip ? !isIpAllowed(access, ip) : process.env.NODE_ENV === 'production';
+      if (blocked) {
+        return NextResponse.json(
+          { ok: false, reason: 'IP_NOT_ALLOWED', error: 'Acesso ao painel não permitido a partir deste IP.' },
+          { status: 403 },
+        );
+      }
+    }
+  } catch {
+    // Sem armazenamento: segue para a checagem de senha/dispositivo.
+  }
+
+  const limitKey = `admin-login:${ip || 'desconhecido'}`;
+  const limited = await rateLimitPersistent(limitKey, 10, 5 * 60_000);
+  if (!limited.ok) {
+    return NextResponse.json(
+      { ok: false, error: `Muitas tentativas. Tente de novo em ${limited.retryAfter}s.` },
+      { status: 429, headers: { 'Retry-After': String(limited.retryAfter) } },
     );
   }
 
@@ -85,6 +105,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Sessão vinculada ao dispositivo: o cookie só funciona neste dispositivo.
+    await resetRateLimitPersistent(limitKey);
     const token = await signSession({ sub: 'admin', role: 'admin', deviceId, exp: Date.now() + SESSION_HOURS * 60 * 60 * 1000 });
     const response = NextResponse.json({
       ok: true,
@@ -94,7 +115,7 @@ export async function POST(req: NextRequest) {
     });
     response.cookies.set(ADMIN_COOKIE, token, {
       httpOnly: true,
-      secure: isHttps(req),
+      secure: isHttpsRequest(req),
       sameSite: 'lax',
       path: '/',
       maxAge: SESSION_HOURS * 60 * 60,

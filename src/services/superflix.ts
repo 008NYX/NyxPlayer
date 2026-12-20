@@ -92,18 +92,4 @@ export async function getCalendar(): Promise<CalendarItem[]> {
   return Array.isArray(data) ? data : [];
 }
 
-// --- Player URL builders ---
-export function buildPlayerUrl(kind: 'filme' | 'serie', id: string, season?: number, episode?: number, options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }) {
-  let base = kind === 'filme'
-    ? `${BASE}/filme/${encodeURIComponent(id)}`
-    : `${BASE}/serie/${encodeURIComponent(id)}${season ? '/' + season : ''}${season && episode ? '/' + episode : ''}`;
-  base = base.replace(/([^:]\/)\/+/g, '$1');
-  const hashes: string[] = [];
-  if (options?.noEpList) hashes.push('noEpList');
-  if (options?.noLink) hashes.push('noLink');
-  if (options?.transparent) hashes.push('transparent');
-  if (options?.color) hashes.push(`color:${options.color.replace('#', '')}`);
-  return hashes.length ? `${base}#${hashes.join('&')}` : base;
-}
-
 export { BASE as SUPERFLIX_BASE };

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Radio, Search, ExternalLink, Play, Trophy, Clock, X } from "lucide-react";
 import { SportEvent } from "@/types";
 import { cn } from "@/lib/utils";
+import { useProfile } from "@/components/profile/ProfileProvider";
+import { KidsBlocked } from "@/components/profile/KidsBlocked";
 import { PLAYER_SANDBOX, PLAYER_SANDBOX_OFF } from "@/lib/playerSandbox";
 
 function normalize(ev: Record<string, unknown>): SportEvent {
@@ -37,6 +39,8 @@ function normalize(ev: Record<string, unknown>): SportEvent {
 
 export function EventosClient() {
   const sp = useSearchParams();
+  const { active, ready: profileReady } = useProfile();
+  const isKids = profileReady && active?.kind === "kids";
   const wanted = sp.get("event") || "";
   const [events, setEvents] = useState<SportEvent[]>([]);
   const [cats, setCats] = useState<{ id: string; name: string }[]>([]);
@@ -47,6 +51,7 @@ export function EventosClient() {
   const [player, setPlayer] = useState<SportEvent | null>(null);
 
   useEffect(() => {
+    if (!profileReady || isKids) return;
     fetch("/api/superflix/eventos?categories=1")
       .then((r) => r.json())
       .then((j) => {
@@ -54,9 +59,11 @@ export function EventosClient() {
         setCats(arr.map((c) => ({ id: String(c.id || c.slug || c.name || ""), name: String(c.name || c.title || c.id || "") })));
       })
       .catch(() => {});
-  }, []);
+  }, [profileReady, isKids]);
 
   useEffect(() => {
+    if (!profileReady) return;
+    if (isKids) { setEvents([]); setLoading(false); setError(null); return; }
     const ctrl = new AbortController();
     setLoading(true);
     setError(null);
@@ -75,7 +82,7 @@ export function EventosClient() {
       })
       .finally(() => setLoading(false));
     return () => ctrl.abort();
-  }, [q]);
+  }, [q, profileReady, isKids]);
 
   useEffect(() => {
     if (!wanted || !events.length || player) return;
@@ -95,22 +102,31 @@ export function EventosClient() {
     return Array.from(s);
   }, [events]);
 
+  if (profileReady && isKids) {
+    return (
+      <KidsBlocked
+        title="Eventos indisponíveis no perfil Kids"
+        text="Os eventos esportivos não fazem parte da seleção infantil. Explore filmes, séries, animes e doramas com classificação até 12 anos."
+      />
+    );
+  }
+
   return (
     <div className="pt-24 pb-12 container-app">
       <div className="mb-6">
-        <p className="text-brand-light text-sm font-semibold tracking-wider uppercase mb-2 flex items-center gap-2"><Radio size={16} />Ao vivo & agenda</p>
-        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">Eventos esportivos</h1>
-        <p className="text-text-muted mt-2 max-w-2xl">Acompanhe os eventos esportivos disponíveis. Use a busca para encontrar times ou competições.</p>
+        <p className="eyebrow text-brand-light mb-2 flex items-center gap-2"><Radio size={14} />Ao vivo &amp; agenda</p>
+        <h1 className="page-title">Eventos esportivos</h1>
+        <p className="page-sub mt-2 max-w-2xl">Acompanhe os eventos esportivos disponíveis. Use a busca para encontrar times ou competições.</p>
       </div>
 
       {player && (
-        <div className="mb-8 bg-surface-1 border border-white/10 rounded-2xl overflow-hidden">
-          <div className="flex items-center justify-between p-4 border-b border-white/5">
+        <div className="mb-8 surface overflow-hidden">
+          <div className="flex items-center justify-between p-4 border-b border-line">
             <div className="min-w-0">
-              <p className="font-bold truncate">{player.name || player.title}</p>
+              <p className="font-bold text-text truncate">{player.name || player.title}</p>
               <p className="text-xs text-text-muted">{player.competition || player.sport || "Evento"}</p>
             </div>
-            <button onClick={() => setPlayer(null)} className="p-2 rounded-lg hover:bg-white/10 text-text-muted hover:text-white"><X size={18} /></button>
+            <button onClick={() => setPlayer(null)} className="btn-icon" aria-label="Fechar player"><X size={18} /></button>
           </div>
           <div className="aspect-video bg-black">
             {player.play_event_url ? (
@@ -132,41 +148,41 @@ export function EventosClient() {
 
       <div className="flex flex-col md:flex-row gap-3 mb-6">
         <div className="relative flex-1 max-w-md">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar time, competição..." className="w-full bg-surface-2 border border-white/10 rounded-lg pl-9 pr-9 py-2.5 text-sm outline-none focus:border-brand/60" />
-          {q && <button onClick={() => setQ("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-white"><X size={14} /></button>}
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-dim" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar time, competição..." className="input pl-9 pr-9 py-2.5" />
+          {q && <button onClick={() => setQ("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"><X size={14} /></button>}
         </div>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-          <button onClick={() => setCat("")} className={cn("chip border whitespace-nowrap", !cat ? "bg-brand text-white border-brand" : "bg-white/5 text-text-muted border-white/10 hover:text-white")}>Todos</button>
+          <button onClick={() => setCat("")} className={cn("chip whitespace-nowrap", !cat && "chip-active")}>Todos</button>
           {(cats.length ? cats.map((c) => c.name) : sports).map((name) => (
-            <button key={name} onClick={() => setCat(cat === name ? "" : name)} className={cn("chip border whitespace-nowrap", cat === name ? "bg-brand text-white border-brand" : "bg-white/5 text-text-muted border-white/10 hover:text-white")}>{name}</button>
+            <button key={name} onClick={() => setCat(cat === name ? "" : name)} className={cn("chip whitespace-nowrap", cat === name && "chip-active")}>{name}</button>
           ))}
         </div>
       </div>
 
-      {error && <div className="bg-red-950/30 border border-red-500/20 text-red-200 rounded-xl p-4 mb-6">{error}</div>}
+      {error && <div className="surface border-rose-500/25 bg-rose-500/10 text-rose-200 rounded-xl p-4 mb-6">{error}</div>}
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-44 skeleton rounded-2xl" />)}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-44 skeleton rounded-[14px]" />)}</div>
       ) : filtered.length === 0 ? (
-        <div className="bg-surface-2/40 border border-white/5 rounded-2xl p-10 text-center">
-          <Radio size={40} className="mx-auto text-text-muted/40 mb-4" />
-          <h2 className="font-bold text-lg">Nenhum evento encontrado</h2>
+        <div className="surface p-10 text-center">
+          <Radio size={40} className="mx-auto text-text-dim mb-4" />
+          <h2 className="font-bold text-lg text-text">Nenhum evento encontrado</h2>
           <p className="text-text-muted text-sm mt-2 max-w-md mx-auto">Não há eventos disponíveis no momento ou a busca não retornou resultados. Tente outro termo ou volte mais tarde.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((ev, i) => (
-            <div key={ev.id || i} className="bg-surface-2/60 border border-white/5 hover:border-white/15 rounded-2xl overflow-hidden transition group">
+            <div key={ev.id || i} className="bg-bg-card border border-line hover:border-brand/50 rounded-[14px] overflow-hidden transition-colors group">
               <div className="p-5">
                 <div className="flex items-start justify-between gap-3 mb-3">
-                  <span className="chip bg-white/5 text-text-muted border border-white/10"><Trophy size={12} className="mr-1 inline" />{ev.sport || ev.category || "Esporte"}</span>
-                  {ev.status && <span className={cn("text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded", /live|ao vivo|andamento/i.test(ev.status) ? "bg-red-500/20 text-red-300" : "bg-white/5 text-text-muted")}>{ev.status}</span>}
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-bg-hover px-2 py-1 text-[11px] text-text-muted"><Trophy size={12} />{ev.sport || ev.category || "Esporte"}</span>
+                  {ev.status && <span className={cn("text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded-md", /live|ao vivo|andamento/i.test(ev.status) ? "bg-brand/15 text-brand-light border border-brand/30" : "bg-bg-hover text-text-muted border border-line")}>{ev.status}</span>}
                 </div>
                 <div className="flex items-center gap-3 mb-3">
                   {ev.competition_logo && <img src={ev.competition_logo} alt="" className="w-8 h-8 object-contain" />}
                   <div className="min-w-0">
-                    <p className="font-bold leading-snug line-clamp-2 group-hover:text-brand-light transition">{ev.name || ev.title}</p>
+                    <p className="font-bold text-text leading-snug line-clamp-2 group-hover:text-brand-light transition-colors">{ev.name || ev.title}</p>
                     <p className="text-xs text-text-muted mt-1 truncate">{ev.competition || ev.league || "Competição não informada"}</p>
                   </div>
                 </div>
