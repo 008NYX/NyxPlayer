@@ -7,7 +7,8 @@ import { Play, Star, Calendar, Clock, Plus, Check, ChevronLeft, Clapperboard, Ch
 import { MediaPlayer } from "@/components/player/MediaPlayer";
 import { useHistory } from "@/hooks/useHistory";
 import { imgUrl, yearOf, formatRuntime, cn } from "@/lib/utils";
-import { bingeServerIdByName } from "@/lib/bingeServers";
+import { bingeServerById, bingeServerIdByName } from "@/lib/bingeServers";
+import { probeBingeServer } from "@/lib/bingeProbe";
 import type { MediaKind, TmdbDetail, TmdbSeasonDetail } from "@/types";
 
 interface Props { kind: MediaKind; id: string; initial: TmdbDetail | null; authenticated: boolean; }
@@ -41,6 +42,8 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   const [playerServerId, setPlayerServerId] = useState<number | undefined>(undefined);
   const [dubbingFlow, setDubbingFlow] = useState(false);
   const activeServerRef = useRef<number | undefined>(undefined);
+  const probeAbortRef = useRef<AbortController | null>(null);
+  const findSeq = useRef(0);
   const confirmedRef = useRef("");
   const lastSave = useRef(0);
   const duration = useRef(0);
@@ -122,9 +125,15 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   useEffect(() => { setSeasonNum(urlSeason); setEpisodeNum(urlEpisode); if (sp.get("play") === "1") setShowPlayer(true); }, [urlSeason, urlEpisode, sp]);
 
   useEffect(() => {
+    findSeq.current += 1;
+    probeAbortRef.current?.abort();
+    probeAbortRef.current = null;
+    setDubbingLoading(false);
     setDubbingServer(null);
     setDubbingError(null);
   }, [seasonNum, episodeNum]);
+
+  useEffect(() => () => { probeAbortRef.current?.abort(); }, []);
 
   useEffect(() => {
     if (initial) return;
@@ -174,6 +183,10 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   async function findDubbing() {
     if (dubbingLoading) return;
     if (!authenticated) { goToLogin(); return; }
+    const requestId = ++findSeq.current;
+    probeAbortRef.current?.abort();
+    const controller = new AbortController();
+    probeAbortRef.current = controller;
     setDubbingLoading(true);
     setDubbingError(null);
     try {
@@ -184,6 +197,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
         cache: 'no-store',
       });
       const json = await res.json().catch(() => null);
+      if (requestId !== findSeq.current) return;
       if (res.status === 401) { goToLogin(); return; }
       if (!json?.ok) {
         setDubbingServer(null);
@@ -196,12 +210,35 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
         setDubbingError("Não foi possível procurar a dublagem agora. Tente novamente.");
         return;
       }
-      setDubbingServer({ id: Number(server.id), name: String(server.name) });
+      let chosen = { id: Number(server.id), name: String(server.name) };
+      const candidates: number[] = Array.isArray(json?.data?.candidates)
+        ? json.data.candidates.filter((n: unknown): n is number => typeof n === 'number' && Number.isInteger(n))
+        : [];
+      const embedBase = typeof json?.data?.embedBase === 'string' ? json.data.embedBase : '';
+      if (candidates.length && embedBase) {
+        const available = await probeBingeServer({
+          baseUrl: embedBase,
+          kind: playerType(kind),
+          id,
+          season: isSeries ? seasonNum : undefined,
+          episode: isSeries ? episodeNum : undefined,
+          candidates,
+          signal: controller.signal,
+        });
+        if (requestId !== findSeq.current || controller.signal.aborted) return;
+        if (available && bingeServerById(available.id)) {
+          chosen = { id: available.id, name: available.name };
+        }
+      }
+      setDubbingServer(chosen);
     } catch {
-      setDubbingServer(null);
-      setDubbingError("Não foi possível procurar a dublagem agora. Tente novamente.");
+      if (requestId === findSeq.current) {
+        setDubbingServer(null);
+        setDubbingError("Não foi possível procurar a dublagem agora. Tente novamente.");
+      }
     } finally {
-      setDubbingLoading(false);
+      if (probeAbortRef.current === controller) probeAbortRef.current = null;
+      if (requestId === findSeq.current) setDubbingLoading(false);
     }
   }
 

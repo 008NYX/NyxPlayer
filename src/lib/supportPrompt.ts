@@ -59,8 +59,8 @@ PÁGINA DO TÍTULO E REPRODUÇÃO
 
 DUBLAGEM EM PORTUGUÊS (PRIORIDADE)
 - O player já abre preparado para português: prioriza a fonte com áudio dublado quando o título tem dublagem disponível e já deixa a legenda em português ligada por padrão, com busca automática de legenda em português quando falta.
-- Botão "Achar dublagem em português" (na página do título): procura a opção de dublagem e mostra o servidor indicado (por exemplo, Regulus) com o botão "Assistir dublado", que abre o player já priorizando esse servidor. Dentro do player ainda é possível trocar servidor e faixa de áudio.
-- O botão "Achar dublagem em português" não mostra mensagens como "não confirmado" nem "recomendado"; ele exibe apenas o servidor indicado, como "Servidor Regulus", com o botão "Assistir dublado".
+- Botão "Achar dublagem em português" (na página do título): testa os servidores disponíveis para o título e mostra o servidor indicado (por exemplo, Regulus) com o botão "Assistir dublado", que abre o player já priorizando esse servidor. Dentro do player ainda é possível trocar servidor e faixa de áudio.
+- O botão "Achar dublagem em português" não mostra mensagens como "não confirmado" nem "recomendado"; ele exibe apenas o servidor disponível, como "Servidor Regulus", com o botão "Assistir dublado".
 - Passo a passo para colocar dublagem em português em um filme, série ou anime:
   1. Abra o título e clique em "Assistir" ou "Assistir agora".
   2. Aguarde o player carregar.

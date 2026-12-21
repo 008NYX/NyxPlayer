@@ -7,7 +7,7 @@
 
 import { bingeServerById, dubbingCandidateIds } from '@/lib/bingeServers';
 
-const BASE = (process.env.BINGEAPI_BASE || 'https://bingeapi.st').replace(/\/+$/, '');
+export const BINGEAPI_BASE = (process.env.BINGEAPI_BASE || 'https://bingeapi.st').replace(/\/+$/, '');
 
 // Servidor que traz o audio dublado em portugues. 95 = Regulus.
 // Os outros servidores continuam como reserva, na ordem do player.
@@ -47,5 +47,5 @@ export function buildBingeApiUrl(
   // Reaproveita a cor de destaque escolhida em Configuracoes.
   if (options?.color) q.set('color', options.color);
 
-  return `${BASE}${path}?${q.toString()}`;
+  return `${BINGEAPI_BASE}${path}?${q.toString()}`;
 }

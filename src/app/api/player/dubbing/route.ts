@@ -7,8 +7,9 @@ import { isKidsSession } from '@/lib/kidsServer';
 import { getDetails } from '@/services/tmdb';
 import { logServerError } from '@/lib/apiError';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
-import { bingeServerById } from '@/lib/bingeServers';
+import { bingeServerById, dubbingCandidateIds } from '@/lib/bingeServers';
 import { findDubbingServer, saveDubbingServer } from '@/lib/dubbing';
+import { BINGEAPI_BASE } from '@/services/bingeapi';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,7 +94,14 @@ export async function POST(req: NextRequest) {
 
     const result = await findDubbingServer(kind, id);
     return NextResponse.json(
-      { ok: true, data: { server: { id: result.server.id, name: result.server.name } } },
+      {
+        ok: true,
+        data: {
+          server: { id: result.server.id, name: result.server.name },
+          candidates: dubbingCandidateIds(result.server.id),
+          embedBase: BINGEAPI_BASE,
+        },
+      },
       { headers: NO_STORE }
     );
   } catch (e: unknown) {
