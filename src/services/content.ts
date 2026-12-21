@@ -56,7 +56,7 @@ export function buildPlayerSources(
   id: string,
   season?: number,
   episode?: number,
-  options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }
+  options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean; serverId?: number }
 ): PlayerSource[] {
   // BingeAPI: legenda PT-BR e servidor Regulus (dublado).
   return [
@@ -73,7 +73,7 @@ export function buildPlayerUrl(
   id: string,
   season?: number,
   episode?: number,
-  options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean }
+  options?: { noEpList?: boolean; color?: string; noLink?: boolean; transparent?: boolean; serverId?: number }
 ): string {
   return buildPlayerSources(kind, id, season, episode, options)[0].url;
 }

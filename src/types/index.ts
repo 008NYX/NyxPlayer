@@ -76,6 +76,7 @@ export interface PlayerOptions {
   color?: string; // hex without #
   noLink?: boolean;
   transparent?: boolean;
+  serverId?: number;
 }
 
 export interface TmdbDetails {

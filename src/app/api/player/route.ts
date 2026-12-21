@@ -21,6 +21,7 @@ const schema = z.object({
       noLink: z.boolean().optional(),
       transparent: z.boolean().optional(),
       color: z.string().regex(/^[0-9a-fA-F]{0,6}$/).optional(),
+      serverId: z.number().int().min(1).max(999).optional(),
     })
     .optional(),
 });

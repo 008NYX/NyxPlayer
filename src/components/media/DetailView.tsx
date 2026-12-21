@@ -3,13 +3,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Play, Star, Calendar, Clock, Plus, Check, ChevronLeft, Clapperboard, CheckCircle2, Languages } from "lucide-react";
+import { Play, Star, Calendar, Clock, Plus, Check, ChevronLeft, Clapperboard, CheckCircle2, Languages, Loader2, Server } from "lucide-react";
 import { MediaPlayer } from "@/components/player/MediaPlayer";
 import { useHistory } from "@/hooks/useHistory";
 import { imgUrl, yearOf, formatRuntime, cn } from "@/lib/utils";
+import { bingeServerIdByName } from "@/lib/bingeServers";
 import type { MediaKind, TmdbDetail, TmdbSeasonDetail } from "@/types";
 
 interface Props { kind: MediaKind; id: string; initial: TmdbDetail | null; authenticated: boolean; }
+type DubbingOption = { id: number; name: string };
 function kindLabel(kind: MediaKind) { return { filme: "Filme", serie: "Série", anime: "Anime", dorama: "Dorama" }[kind]; }
 function playerType(kind: MediaKind) { return kind === "filme" ? "filme" : "serie" as const; }
 
@@ -20,6 +22,7 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   const urlEpisode = Number(sp.get("e") || "1");
   const playerRef = useRef<HTMLDivElement>(null);
   const isSeries = kind !== "filme";
+  const pagePath = `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${id}`;
   const [data, setData] = useState<TmdbDetail | null>(initial);
   const [seasonNum, setSeasonNum] = useState(urlSeason);
   const [episodeNum, setEpisodeNum] = useState(urlEpisode);
@@ -32,6 +35,13 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
   const [isDubbed, setIsDubbed] = useState(false);
   const [savedPos, setSavedPos] = useState(0);
+  const [dubbingLoading, setDubbingLoading] = useState(false);
+  const [dubbingServer, setDubbingServer] = useState<DubbingOption | null>(null);
+  const [dubbingError, setDubbingError] = useState<string | null>(null);
+  const [playerServerId, setPlayerServerId] = useState<number | undefined>(undefined);
+  const [dubbingFlow, setDubbingFlow] = useState(false);
+  const activeServerRef = useRef<number | undefined>(undefined);
+  const confirmedRef = useRef("");
   const lastSave = useRef(0);
   const duration = useRef(0);
 
@@ -66,6 +76,19 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   const reportProgress = (position: number, dur: number) => {
     if (dur > 0) duration.current = dur;
     if (!position) return;
+    if (dubbingFlow && position >= 15) {
+      const activeServerId = activeServerRef.current || playerServerId || dubbingServer?.id;
+      const confirmationKey = `${activeServerId || 0}:${seasonNum}:${episodeNum}`;
+      if (activeServerId && confirmedRef.current !== confirmationKey) {
+        confirmedRef.current = confirmationKey;
+        void fetch('/api/player/dubbing', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: playerType(kind), id, action: 'confirm', serverId: activeServerId }),
+          keepalive: true,
+        }).catch(() => {});
+      }
+    }
     const now = Date.now();
     if (now - lastSave.current < 15000) return;
     lastSave.current = now;
@@ -97,6 +120,11 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   }
 
   useEffect(() => { setSeasonNum(urlSeason); setEpisodeNum(urlEpisode); if (sp.get("play") === "1") setShowPlayer(true); }, [urlSeason, urlEpisode, sp]);
+
+  useEffect(() => {
+    setDubbingServer(null);
+    setDubbingError(null);
+  }, [seasonNum, episodeNum]);
 
   useEffect(() => {
     if (initial) return;
@@ -131,23 +159,82 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
   const runtime = formatRuntime(data?.runtime || (data?.episode_run_time?.[0] ?? 0));
   const inList = has(id, kind);
 
-  function play(s = seasonNum, e = episodeNum) {
+  function goToLogin() {
+    const target = new URLSearchParams();
+    if (isSeries) { target.set("s", String(seasonNum)); target.set("e", String(episodeNum)); }
+    const qs = target.toString();
+    router.push(`/login?next=${encodeURIComponent(`${pagePath}${qs ? `?${qs}` : ""}`)}`);
+  }
+
+  function handleServerChange(name: string) {
+    const serverId = bingeServerIdByName(name);
+    if (serverId) activeServerRef.current = serverId;
+  }
+
+  async function findDubbing() {
+    if (dubbingLoading) return;
+    if (!authenticated) { goToLogin(); return; }
+    setDubbingLoading(true);
+    setDubbingError(null);
+    try {
+      const res = await fetch('/api/player/dubbing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: playerType(kind), id, action: 'find' }),
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => null);
+      if (res.status === 401) { goToLogin(); return; }
+      if (!json?.ok) {
+        setDubbingServer(null);
+        setDubbingError(typeof json?.error === "string" ? json.error : "Não foi possível procurar a dublagem agora. Tente novamente.");
+        return;
+      }
+      const server = json?.data?.server;
+      if (!server?.id || !server?.name) {
+        setDubbingServer(null);
+        setDubbingError("Não foi possível procurar a dublagem agora. Tente novamente.");
+        return;
+      }
+      setDubbingServer({ id: Number(server.id), name: String(server.name) });
+    } catch {
+      setDubbingServer(null);
+      setDubbingError("Não foi possível procurar a dublagem agora. Tente novamente.");
+    } finally {
+      setDubbingLoading(false);
+    }
+  }
+
+  function play(s = seasonNum, e = episodeNum, dubbingServerId?: number) {
     // Sem conta: manda para o login e volta direto para este título já tocando.
     if (!authenticated) {
       const target = new URLSearchParams();
       if (isSeries) { target.set('s', String(s)); target.set('e', String(e)); }
       target.set('play', '1');
-      const base = `/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${id}`;
-      router.push(`/login?next=${encodeURIComponent(`${base}?${target.toString()}`)}`);
+      router.push(`/login?next=${encodeURIComponent(`${pagePath}?${target.toString()}`)}`);
       return;
+    }
+    if (dubbingServerId) {
+      setPlayerServerId(dubbingServerId);
+      setDubbingFlow(true);
+      activeServerRef.current = dubbingServerId;
+      confirmedRef.current = "";
+    } else {
+      setPlayerServerId(undefined);
+      setDubbingFlow(false);
     }
     setSeasonNum(s); setEpisodeNum(e); setShowPlayer(true);
     const qs = new URLSearchParams();
     if (isSeries) { qs.set("s", String(s)); qs.set("e", String(e)); }
     qs.set("play", "1");
-    router.replace(`/${kind === "filme" ? "filmes" : kind === "serie" ? "series" : kind === "anime" ? "animes" : "doramas"}/${id}?${qs.toString()}`, { scroll: false });
+    router.replace(`${pagePath}?${qs.toString()}`, { scroll: false });
     add({ id, kind, title, poster: data?.poster_path || undefined, backdrop: data?.backdrop_path || undefined, season: isSeries ? s : undefined, episode: isSeries ? e : undefined, progress: 0 });
     setTimeout(() => playerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }
+
+  function playDubbed() {
+    if (!dubbingServer || dubbingLoading) return;
+    play(seasonNum, episodeNum, dubbingServer.id);
   }
 
   return (
@@ -190,12 +277,41 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
               <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-text-muted">{overview}</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button onClick={() => play()} className="btn-primary px-6 py-3 text-[15px]"><Play size={18} className="fill-current" /> {isSeries ? "Assistir agora" : "Assistir"}</button>
+                <button
+                  type="button"
+                  onClick={findDubbing}
+                  disabled={dubbingLoading}
+                  className="btn-ghost disabled:opacity-60"
+                >
+                  {dubbingLoading ? <Loader2 size={17} className="animate-spin" /> : <Languages size={17} />}
+                  {dubbingLoading ? "Procurando dublagem…" : "Achar dublagem em português"}
+                </button>
                 {authenticated && (
                   <button onClick={() => toggle({ id, kind, title, poster: data?.poster_path || undefined, backdrop: data?.backdrop_path || undefined })} className="btn-ghost">
                     {inList ? <><Check size={18} className="text-brand-light" /> Na minha lista</> : <><Plus size={18} /> Minha lista</>}
                   </button>
                 )}
               </div>
+              {(dubbingServer || dubbingError) && (
+                <div className="mt-4 flex max-w-xl flex-wrap items-center gap-3 rounded-xl border border-line bg-bg-card px-4 py-3">
+                  {dubbingServer ? (
+                    <>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-dim">Dublagem em português</p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-text">
+                          <Server size={14} className="text-brand-light" />
+                          Servidor {dubbingServer.name}
+                        </p>
+                      </div>
+                      <button type="button" onClick={playDubbed} className="btn-primary ml-auto px-4 py-2 text-sm">
+                        <Play size={15} className="fill-current" /> Assistir dublado
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-[13px] text-text-muted">{dubbingError}</p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -217,6 +333,8 @@ export function DetailView({ kind, id, initial, authenticated }: Props) {
             season={isSeries ? seasonNum : undefined}
             episode={isSeries ? episodeNum : undefined}
             title={title}
+            serverId={playerServerId}
+            onServerChange={handleServerChange}
             onProgress={reportProgress}
             onEnded={() => { void markWatched(isSeries ? seasonNum : undefined, isSeries ? episodeNum : undefined); }}
           />

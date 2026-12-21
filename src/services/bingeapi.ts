@@ -5,6 +5,8 @@
 // com busca automatica no OpenSubtitles quando o servidor nao tem a faixa.
 // O player nao tem anuncios, nao abre pop-up e nao navega a pagina de fora.
 
+import { bingeServerById, dubbingCandidateIds } from '@/lib/bingeServers';
+
 const BASE = (process.env.BINGEAPI_BASE || 'https://bingeapi.st').replace(/\/+$/, '');
 
 // Servidor que traz o audio dublado em portugues. 95 = Regulus.
@@ -16,7 +18,7 @@ export function buildBingeApiUrl(
   id: string,
   season?: number,
   episode?: number,
-  options?: { color?: string }
+  options?: { color?: string; serverId?: number }
 ): string {
   const path =
     kind === 'filme'
@@ -26,8 +28,13 @@ export function buildBingeApiUrl(
   const q = new URLSearchParams();
   // Sem autoplay: o video espera o clique, mas ja com som (autoplay muta o player).
   q.set('autoplay', '0');
-  // Regulus primeiro: e o servidor que tem audio em portugues.
-  if (DEFAULT_SERVERS) q.set('servers', DEFAULT_SERVERS);
+  // Servidor escolhido para dublagem vem primeiro; os multi-áudio ficam logo depois.
+  if (options?.serverId && bingeServerById(options.serverId)) {
+    q.set('servers', dubbingCandidateIds(options.serverId).join(','));
+  } else if (DEFAULT_SERVERS) {
+    // Regulus primeiro: e o servidor que tem audio em portugues.
+    q.set('servers', DEFAULT_SERVERS);
+  }
   // Retoma de onde parou no mesmo aparelho (padrao do player; aqui fica explicito).
   q.set('resume', 'auto');
   // Legenda em portugues do Brasil ligada por padrao.

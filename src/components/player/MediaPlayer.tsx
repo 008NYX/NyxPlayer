@@ -17,15 +17,17 @@ interface Props {
   playerUrl?: string; // when API provides direct URL (canais)
   title?: string;
   options?: PlayerOptions;
+  serverId?: number;
   className?: string;
   onLoad?: () => void;
+  onServerChange?: (serverName: string) => void;
   // Chamado quando o player informa a posicao (segundos) e a duracao.
   onProgress?: (position: number, duration: number) => void;
   // Chamado quando o video termina.
   onEnded?: () => void;
 }
 
-export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, title, options, className, onLoad, onProgress, onEnded }: Props) {
+export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, title, options, serverId, className, onLoad, onServerChange, onProgress, onEnded }: Props) {
   const [src, setSrc] = useState("");
   const [sources, setSources] = useState<PlayerSource[]>([]);
   const [activeId, setActiveId] = useState("");
@@ -64,7 +66,7 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
     fetch("/api/player", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: type, id, season, episode, options }),
+      body: JSON.stringify({ kind: type, id, season, episode, options: { ...(options || {}), ...(serverId ? { serverId } : {}) } }),
       cache: "no-store",
     })
       .then(async (res) => ({ status: res.status, json: await res.json().catch(() => null) }))
@@ -86,12 +88,12 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
       });
 
     return () => { alive = false; };
-  }, [type, id, season, episode, playerUrl, options, attempt]);
+  }, [type, id, season, episode, playerUrl, options, serverId, attempt]);
 
   // Os players avisam o tempo por postMessage. Assim guardamos o progresso
   // no servidor, e nao so no aparelho.
   useEffect(() => {
-    if (!onProgress && !onEnded) return;
+    if (!onProgress && !onEnded && !onServerChange) return;
     const last = { at: 0 };
     function onMessage(e: MessageEvent) {
       // Ignora mensagens de qualquer origem que não seja o iframe do player.
@@ -116,13 +118,16 @@ export function MediaPlayer({ type, id, season = 1, episode = 1, playerUrl, titl
         if (data.event === 'duration' && typeof data.info === 'number') {
           onProgress?.(0, data.info);
         }
+        if (data.event === 'serverchange' && typeof data.info === 'string') {
+          onServerChange?.(data.info);
+        }
         if (data.event === 'ended') onEnded?.();
         return;
       }
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onProgress, onEnded]);
+  }, [onProgress, onEnded, onServerChange]);
 
   function reload() { setAttempt((n) => n + 1); }
 
